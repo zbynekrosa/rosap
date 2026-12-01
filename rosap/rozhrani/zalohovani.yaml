@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: zalohovani
+title: "Zálohování"
+icon: "mdi:backup-restore"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

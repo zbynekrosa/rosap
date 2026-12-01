@@ -1,0 +1,151 @@
+.rosap-evidence {
+    min-width: 0;
+    font-size: 13px;
+}
+
+.rosap-evidence-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.rosap-evidence-switch a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 6px;
+    border: 1px solid var(--rosap-border, #858585);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.rosap-evidence-switch a.active {
+    background: var(--rosap-primary, #315a60);
+    color: white;
+}
+
+.rosap-evidence-group {
+    border: 1px solid #8886;
+    border-radius: 6px;
+    margin: 0 0 5px;
+}
+
+.rosap-evidence-group summary {
+    cursor: pointer;
+    padding: 8px 10px;
+    min-height: 36px;
+    overflow-wrap: anywhere;
+}
+
+.rosap-item-type {
+    margin-left: 8px;
+    font-size: 12px;
+    opacity: .8;
+}
+
+.rosap-count {
+    float: right;
+    color: var(--rosap-accent, #79acb8);
+    font-size: 12px;
+    margin-left: 6px;
+}
+
+.rosap-evidence-content {
+    padding: 4px 10px;
+    border-top: 1px solid #8885;
+}
+
+.rosap-evidence-row {
+    display: grid;
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+    padding: 6px 0;
+    border-bottom: 1px solid #8883;
+}
+
+.rosap-evidence-row:last-child {
+    border-bottom: 0;
+}
+
+.rosap-cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rosap-cell::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    opacity: .65;
+}
+
+.rosap-cell-name {
+    font-weight: 500;
+}
+
+.rosap-cell-mode,
+.rosap-cell-state,
+.rosap-cell-type {
+    font-size: 12px;
+}
+
+.rosap-evidence-detail {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 2fr);
+    gap: 6px;
+    padding: 6px 0;
+}
+
+.rosap-evidence-detail > * {
+    overflow-wrap: anywhere;
+}
+
+.rosap-assigned-server {
+    padding: 2px 0;
+}
+
+.rosap-evidence-empty,
+.rosap-evidence-note {
+    font-size: 12px;
+    opacity: .75;
+    margin: 8px 0;
+}
+
+.rosap-evidence a:focus-visible,
+.rosap-evidence summary:focus-visible {
+    outline: 2px solid var(--rosap-accent, #79acb8);
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+
+    .rosap-evidence-row {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px 0;
+    }
+
+    .rosap-evidence-switch a {
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    .rosap-evidence-group summary {
+        min-height: 44px;
+        padding: 10px;
+    }
+
+    .rosap-evidence-content {
+        padding: 4px 8px;
+    }
+}

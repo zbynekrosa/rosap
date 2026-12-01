@@ -1,0 +1,151 @@
+.rosap-yaml-editor {
+    margin-top: 28px;
+    border: 1px solid var(--rosap-border);
+    border-radius: 12px;
+}
+
+.rosap-yaml-editor summary {
+    cursor: pointer;
+    padding: 14px;
+    font-weight: 600;
+}
+
+.rosap-editor-state {
+    float: right;
+    font-size: 13px;
+    opacity: .7;
+}
+
+.rosap-editor-content {
+    padding: 16px;
+    border-top: 1px solid var(--rosap-border);
+}
+
+.rosap-yaml-text {
+    display: block;
+    width: 100%;
+    min-height: 320px;
+    resize: vertical;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px;
+    border: 1px solid var(--rosap-border);
+    border-radius: 8px;
+}
+
+.rosap-yaml-text[readonly] {
+    opacity: .75;
+    background: #88888812;
+}
+
+.rosap-editor-unlock {
+    display: block;
+    padding: 16px 0;
+}
+
+.rosap-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rosap-editor-actions button {
+    padding: 9px 14px;
+    border: 1px solid var(--rosap-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.rosap-editor-actions button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.rosap-editor-message {
+    margin-top: 12px;
+    white-space: pre-wrap;
+}
+
+
+/* ROSAP 0.1.4 - YAML */
+
+.rosap-yaml-editor {
+    margin-top: 16px;
+    min-width: 0;
+}
+
+.rosap-yaml-editor summary {
+    padding: 10px 12px;
+}
+
+.rosap-editor-content {
+    padding: 12px;
+    min-width: 0;
+}
+
+.rosap-yaml-text {
+    margin-top: 12px;
+    min-height: 260px;
+    max-width: 100%;
+    opacity: 1;
+    white-space: pre;
+    overflow: auto;
+}
+
+.rosap-editor-note {
+    font-size: 12px;
+    opacity: .7;
+}
+
+.rosap-auth-panel {
+    border: 1px solid var(--rosap-border);
+    border-radius: 8px;
+    margin-top: 12px;
+    padding: 12px;
+}
+
+.rosap-auth-panel h3 {
+    margin-top: 0;
+}
+
+@media (max-width: 700px) {
+
+    .rosap-editor-content {
+        padding: 8px;
+    }
+
+    .rosap-yaml-text {
+        font-size: 12px;
+        min-height: 260px;
+        padding: 8px;
+    }
+
+    .rosap-editor-state {
+        font-size: 11px;
+    }
+}
+
+
+/* ROSAP 0.1.5 - editacni rezim */
+
+.rosap-yaml-text:not([readonly]) {
+    opacity: 1;
+    border-color: #79acb8;
+    background: #79acb810;
+}
+
+.rosap-unlock-checkbox {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    accent-color: #79acb8;
+}
+
+.rosap-editor-actions button:not(:disabled) {
+    cursor: pointer;
+}
+
+.rosap-editor-message {
+    min-height: 20px;
+}

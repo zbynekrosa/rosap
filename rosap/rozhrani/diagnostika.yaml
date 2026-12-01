@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: diagnostika
+title: "Diagnostika"
+icon: "mdi:chart-line"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: projekty
+title: "Projekty"
+icon: "mdi:layers"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: lokality_a_servery
+title: "Lokality a servery"
+icon: "mdi:server"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

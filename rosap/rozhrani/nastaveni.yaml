@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: nastaveni
+title: "Nastavení"
+icon: "mdi:cog"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

@@ -1,0 +1,17 @@
+schema_version: 1
+application:
+  title: ROSAP
+layout:
+  navigation: tabs
+  default_view: prehled
+  responsive: true
+yaml_editor:
+  enabled: true
+  collapsed: true
+  read_only: true
+  unlock_required: true
+  confirm_before_save: true
+  validate_before_save: true
+  backup_before_save: true
+  lock_after_save: true
+  lock_on_leave: true

@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: aplikace
+title: "Aplikace"
+icon: "mdi:application"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []

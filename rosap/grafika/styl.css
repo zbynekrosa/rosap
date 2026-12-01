@@ -1,0 +1,345 @@
+
+:root {
+    color-scheme: light dark;
+    --rosap-primary: #315a60;
+    --rosap-accent: #79acb8;
+    --rosap-border: #858585;
+    --rosap-radius: 8px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 8px;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+}
+
+.rosap-shell {
+    max-width: 1500px;
+    margin: 0 auto;
+    border: 1px solid var(--rosap-border);
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.rosap-top-header {
+    margin-bottom: 8px;
+}
+
+.rosap-brand {
+    display: flex;
+    align-items: center;
+    background: var(--rosap-primary);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    min-height: 48px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.rosap-brand img {
+    max-width: 100px;
+    max-height: 44px;
+    object-fit: contain;
+}
+
+.rosap-navigation {
+    display: grid;
+    grid-template-columns:
+        repeat(var(--desktop-columns, 4), minmax(0, 1fr));
+    gap: var(--tab-gap, 8px);
+}
+
+.rosap-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    gap: 8px;
+    padding: 8px;
+    border: var(--tab-border, 1px) solid var(--rosap-border);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    text-align: center;
+    font-weight: 500;
+    min-width: 0;
+}
+
+.rosap-tab svg {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    color: #55878e;
+}
+
+.rosap-tab.active {
+    background: var(--rosap-primary);
+    color: white;
+    border-color: var(--rosap-accent);
+}
+
+.rosap-tab.active svg {
+    color: white;
+}
+
+.rosap-tab:hover {
+    border-color: var(--rosap-accent);
+}
+
+.rosap-tab:focus-visible,
+.rosap-subtab:focus-visible {
+    outline: 2px solid var(--rosap-accent);
+    outline-offset: 2px;
+}
+
+.rosap-subnavigation {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+
+.rosap-subtab {
+    padding: 7px 10px;
+    border: 1px solid #8885;
+    border-radius: 6px;
+    text-decoration: none;
+    color: inherit;
+    font-size: 13px;
+}
+
+.rosap-subtab.active {
+    background: var(--rosap-primary);
+    color: white;
+}
+
+.rosap-main {
+    min-width: 0;
+    padding: 12px 2px 2px;
+}
+
+.rosap-view-header {
+    margin-bottom: 10px;
+}
+
+.rosap-view-header h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.rosap-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(var(--columns, 2), minmax(0, 1fr));
+    gap: var(--spacing, 12px);
+}
+
+.rosap-card {
+    border: 1px solid #8885;
+    border-top: 3px solid var(--card-color);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.rosap-card h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+.rosap-card p {
+    margin: 0;
+}
+
+.rosap-empty {
+    opacity: .7;
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+
+    body {
+        padding: 5px;
+    }
+
+    .rosap-shell {
+        padding: 8px;
+    }
+
+    .rosap-navigation {
+        grid-template-columns:
+            repeat(var(--mobile-columns, 2), minmax(0, 1fr));
+        max-width: 440px;
+        margin: 0 auto;
+    }
+
+    .rosap-tab {
+        aspect-ratio: 1 / 1;
+        flex-direction: column;
+        gap: 10px;
+        padding: 8px;
+        font-size: 13px;
+    }
+
+    .rosap-tab svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    .rosap-tab span {
+        overflow-wrap: anywhere;
+    }
+
+    .rosap-main {
+        padding-top: 10px;
+    }
+
+    .rosap-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ROSAP - spolecne rozhrani */
+
+.rosap-main[hidden] {
+    display: none !important;
+}
+
+.rosap-tab,
+.rosap-subtab {
+    overflow-wrap: anywhere;
+}
+
+.rosap-view,
+.rosap-main,
+.rosap-grid {
+    min-width: 0;
+}
+
+
+/* ROSAP - kompaktni navigace a aktivni banner */
+
+a.rosap-brand {
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.rosap-brand:focus-visible {
+    outline: 2px solid var(--rosap-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+
+    .rosap-shell {
+        padding: 5px;
+    }
+
+    .rosap-top-header {
+        margin-bottom: 5px;
+    }
+
+    .rosap-brand {
+        padding: 4px 8px;
+        min-height: 36px;
+    }
+
+    .rosap-brand img {
+        max-width: 76px;
+        max-height: 32px;
+    }
+
+    .rosap-navigation {
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+        max-width: none;
+        gap: 4px;
+    }
+
+    .rosap-tab {
+        aspect-ratio: auto;
+        min-height: 64px;
+        padding: 5px 2px;
+        gap: 4px;
+        font-size: 11px;
+        line-height: 1.15;
+    }
+
+    .rosap-tab svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    .rosap-tab span {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .rosap-subnavigation {
+        gap: 4px;
+        margin-top: 5px;
+    }
+
+    .rosap-subtab {
+        padding: 5px 7px;
+        font-size: 11px;
+    }
+}
+
+
+/* ROSAP - mobile repaint */
+
+@media (max-width: 700px) {
+
+    .rosap-shell.rosap-repaint {
+        transform: translateZ(0);
+    }
+}
+
+
+/* ROSAP 0.1.7 - mistni server */
+
+.rosap-local-server {
+    border: 1px solid var(--rosap-border, #8888);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+    min-width: 0;
+}
+
+.rosap-local-server h3 {
+    margin-top: 0;
+}
+
+.rosap-local-server details {
+    border: 1px solid #8886;
+    border-radius: 8px;
+    margin-top: 8px;
+    padding: 10px;
+}
+
+.rosap-local-server summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.rosap-local-row {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #8884;
+}
+
+.rosap-local-row strong {
+    overflow-wrap: anywhere;
+}

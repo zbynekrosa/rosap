@@ -1,0 +1,38 @@
+schema_version: 3
+layout:
+  desktop:
+    columns: 4
+    shape: tabs
+    default_view: prehled
+  mobile:
+    columns: 4
+    shape: tabs
+    default_view: null
+  breakpoint: 700
+  gap: 8
+  border: true
+items:
+- id: prehled
+  title: Přehled
+  icon: dashboard
+  children: []
+- id: lokality_a_servery
+  title: Servery
+  icon: server
+  children: []
+- id: aplikace
+  title: Aplikace a projekty
+  icon: layers
+  children:
+  - projekty
+- id: nastaveni
+  title: Nastavení ROSAP
+  icon: settings
+  children:
+  - domeny_a_webove_adresy
+  - repozitare
+  - vyvojove_prostredi
+  - synchronizace
+  - zabezpeceni
+  - zalohovani
+  - diagnostika

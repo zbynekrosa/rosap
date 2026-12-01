@@ -1,13 +1,20 @@
 # ROSAP
 
-Version 0.1.0
+Version 0.1.5
 
-Initial installation test.
+Application and project manager
+for Home Assistant.
 
 Features:
-- Administrator-only Ingress interface.
-- Independent application container.
-- Basic application status.
 
-Private repository management and
-application installation are not yet enabled.
+- Responsive desktop and mobile interface.
+- Four navigation tabs in one row.
+- Clickable header opens the overview.
+- Asynchronous navigation.
+- Browser caching of static assets.
+- Unified application and project registry.
+- Ingress authorization diagnostics.
+
+Web-based configuration writes and
+multi-server synchronization are not
+enabled yet.

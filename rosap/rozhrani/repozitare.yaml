@@ -1,0 +1,11 @@
+schema_version: 1
+
+id: repozitare
+title: "Repozitáře"
+icon: "mdi:github"
+
+layout:
+  columns: 2
+  spacing: 12
+
+cards: []
