@@ -1,3 +1,14 @@
+## 0.1.14
+
+- Pilot aktualizace ROSAP Guest 0.1.14 → 0.1.15, pouze konkrétní archiv ověřený SHA-256.
+- Místní nahrání / použití staženého archivu, kontrola podmínek, záloha zdrojů, potvrzení aktualizace s HA zálohou a kontrola stavu.
+- Rozšířené oprávnění local_apps:rw a Supervisor manager. Operace pouze přes HA Ingress správce. Bez restartu Core. Provozní test čeká.
+
+## 0.1.13
+
+- Soukromá úložiště: tabulka zdrojů, oddělený editor, viditelné výsledky operací a podrobnosti stažení.
+- Oddělení konfigurace zdroje od rozložení záložky. Bez automatické instalace.
+
 ## 0.1.12
 
 - Rebind startup diagnostics and private sources after asynchronous navigation.

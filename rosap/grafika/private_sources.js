@@ -1,16 +1,31 @@
 'use strict';
 (()=>{
-
-function bind(){const root=document.getElementById('private-sources');if(!root||root.dataset.bound)return;root.dataset.bound='1';const el=id=>root.querySelector('#ps-'+id);
-const fields=['name','url','authentication','filename','sha256'];let sources=[],busy=false,mode='manual';
-const config=()=>Object.fromEntries(fields.map(k=>[k,el(k).value]));
-function fill(c){for(const k of fields)el(k).value=c[k]|| (k==='authentication'?'none':'');el('secret').value='';}
-async function api(action,extra={}){const r=await fetch('api/private-sources',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-ROSAP-Page':document.querySelector('meta[name="rosap-page-token"]').content},body:JSON.stringify({view:'aplikace',action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||'Požadavek odmítnut.');return d;}
-async function refresh(){sources=(await api('list')).sources;el('list').replaceChildren(new Option('Nový zdroj',''),...sources.map(c=>new Option(c.name,c.name)));}
-function show(m){mode=m;el('manual').hidden=m!=='manual';el('code').hidden=m==='manual';}
-el('list').addEventListener('change',()=>{fill(sources.find(c=>c.name===el('list').value)||{});show('manual');});
-root.addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b||busy)return;busy=true;try{const a=b.dataset.ps;if(a==='manual'){show(a);}else if(a==='yaml'||a==='json'){if(mode==='manual'){try{el('text').value=(await api('code',{config:config(),format:a})).text;}catch{el('text').value=a==='json'?JSON.stringify(config(),null,2):fields.map(k=>k+': '+JSON.stringify(config()[k])).join('\n');}}show(a);}else if(a==='parse'){fill((await api('parse',{text:el('text').value})).config);show('manual');el('status').textContent='Konfigurace načtena.';}else if(a==='delete'){if(!confirm('Odstranit uložený zdroj?'))return;await api(a,{name:el('name').value});await refresh();fill({});show('manual');el('status').textContent='Zdroj odstraněn.';}else{if(mode!=='manual')throw Error('Nejprve použijte kód.');const d=await api(a,{config:config(),secret:el('secret').value});el('status').textContent=d.message;if(a==='save'){const name=el('name').value;await refresh();el('list').value=name;el('secret').value='';}}}catch(err){el('status').textContent=err.message;}finally{busy=false;}});
-refresh().catch(()=>{el('status').textContent='Nelze načíst uložené zdroje.';});}
-document.addEventListener("rosap:page-changed", bind);
-bind();
+function bind(){
+ const root=document.getElementById('private-sources');if(!root||root.dataset.bound)return;root.dataset.bound='1';
+ const el=id=>root.querySelector('#ps-'+id),fields=['name','url','authentication','filename','sha256'];
+ let sources=[],busy=false,mode='manual';const states=new Map();
+ const config=()=>Object.fromEntries(fields.map(k=>[k,el(k).value]));
+ function fill(c){for(const k of fields)el(k).value=c[k]||(k==='authentication'?'none':'');el('secret').value='';show('manual');}
+ function show(m){mode=m;el('manual').hidden=m!=='manual';el('code').hidden=m==='manual';for(const b of root.querySelectorAll('[data-ps="manual"],[data-ps="yaml"],[data-ps="json"]'))b.setAttribute('aria-pressed',String(b.dataset.ps===m));}
+ function status(msg,kind='info',focus=false){el('status').textContent=msg;el('status').dataset.kind=kind;if(focus){el('status').focus({preventScroll:true});el('status').scrollIntoView({block:'nearest'});}}
+ function result(action,d,error){const rows=[['Operace',action],['Výsledek',error||d.message],['Čas',d.verified_at?new Date(d.verified_at).toLocaleString():new Date().toLocaleString()],['HTTPS / HTTP',d.http_status?String(d.http_status):'Neověřeno touto operací'],['Autentizace',d.http_status?(d.authentication==='none'?'Bez klíče':'Server přijal požadavek s klíčem'):'Neověřeno touto operací'],['SHA-256',d.sha256||'Neověřeno touto operací'],['Velikost',d.size===undefined?'—':d.size+' B'],['Umístění',d.path||'—'],['Supervisor job',d.job_id||'—']];const t=document.createElement('table');t.className='rosap-server-table';for(const [k,v] of rows){const r=t.insertRow();r.insertCell().textContent=k;r.insertCell().textContent=v;}el('result').replaceChildren(t);}
+ async function api(action,extra={}){const r=await fetch('api/private-sources',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-ROSAP-Page':document.querySelector('meta[name="rosap-page-token"]').content},body:JSON.stringify({view:'aplikace',action,...extra})});let d;try{d=await r.json();}catch{throw Error('Server nevrátil platný výsledek (HTTP '+r.status+').');}if(!r.ok)throw Error(d.error||'Požadavek odmítnut (HTTP '+r.status+').');return d;}
+ function render(){el('list').replaceChildren();if(!sources.length){const r=el('list').insertRow();const c=r.insertCell();c.colSpan=3;c.textContent='Žádné uložené zdroje.';}for(const c of sources){const r=el('list').insertRow();r.insertCell().textContent=c.name;r.insertCell().textContent=states.get(c.name)||'Neověřeno v tomto zobrazení';const a=r.insertCell();const select=document.createElement('select');select.setAttribute('aria-label','Akce pro '+c.name);for(const [v,l] of [['','Akce'],['edit','Upravit'],['verify','Ověřit'],['download','Stáhnout'],['delete','Odstranit zdroj']])select.add(new Option(l,v));select.addEventListener('change',()=>{const v=select.value;select.value='';if(v)run(v,c);});a.append(select);}}
+ async function refresh(){sources=(await api('list')).sources;render();}
+ function open(c){fill(c);el('editor').hidden=false;el('editor').open=true;}
+ async function parse(){const d=await api('parse',{text:el('text').value});const secret=el('secret').value;const old=config();fill(d.config);if(old.name===d.config.name&&old.url===d.config.url&&old.authentication===d.config.authentication)el('secret').value=secret;}
+ async function run(a,c){if(busy)return;busy=true;let name=c?.name||el('name').value;const labels={save:'Uložení',verify:'Ověření',download:'Stažení',delete:'Odstranění',validate:'Validace',parse:'Načtení kódu'};try{
+ if(a.startsWith('pilot_')){let extra={};if(a==='pilot_upload'){const f=el('pilot-file').files[0];if(!f||f.size>262144)throw Error('Vyberte schválený archiv do 256 KiB.');const bytes=new Uint8Array(await f.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);extra.blob=btoa(binary);}if(a==='pilot_downloaded')extra.filename=el('pilot-filename').value;if(a==='pilot_stage'||a==='pilot_update'){if(!confirm(a==='pilot_stage'?'Připravit zdroje ROSAP Guest 0.1.15 a vytvořit zálohu zdrojů?':'Aktualizovat ROSAP Guest na 0.1.15 s HA zálohou? Aplikace se může znovu spustit, HA Core nikoli.'))return;extra.confirm='0.1.15';}status('Pilot – probíhá…');const d=await api(a,extra);result(a,d);status(d.message,'success',true);if(d.version)el('pilot-installed').textContent=d.version;el('pilot-state').textContent=d.message;return;}
+ if(a==='new'){open({});return;}if(a==='edit'){open(c);return;}if(a==='cancel'){el('secret').value='';el('editor').hidden=true;return;}
+ if(a==='manual'){if(mode!=='manual')await parse();show('manual');return;}
+ if(a==='yaml'||a==='json'){if(mode!=='manual'&&mode!==a)await parse();if(mode!==a){const cfg=config();try{el('text').value=(await api('code',{config:cfg,format:a})).text;}catch{el('text').value=a==='json'?JSON.stringify(cfg,null,2):fields.map(k=>k+': '+JSON.stringify(cfg[k])).join('\n');}show(a);}return;}
+ status((labels[a]||a)+' – probíhá…');
+ let d;if(a==='parse'){await parse();d={message:'Konfigurace načtena. Klíč doplňte ručně.'};}else if(a==='delete'){if(!confirm('Odstranit uložený zdroj?')){status('Odstranění zrušeno.');return;}d=await api(a,{name});if(el('name').value===name){fill({});el('editor').hidden=true;}states.delete(name);await refresh();}else{if(!c&&mode!=='manual')await parse();const cfg=c||config();name=cfg.name;d=await api(a,{config:cfg,secret:c?'':el('secret').value});if(a==='save'){states.set(name,'Uloženo – neověřeno');el('secret').value='';await refresh();}if(a==='verify'||a==='download'){states.set(name,a==='verify'?'HTTPS ověřeno':'Staženo – SHA-256 OK');render();}}
+ result(labels[a]||a,d);status(d.message,'success',true);
+ }catch(err){if(a==='verify'||a==='download'){states.set(name,'Chyba');render();}result(labels[a]||a,{},err.message);status(err.message,'error',true);}finally{busy=false;}}
+ el('pilot-action').addEventListener('change',()=>{const a=el('pilot-action').value;el('pilot-action').value='';if(a)run(a);});
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-ps]');if(b)run(b.dataset.ps);});
+ refresh().then(()=>status('Uložené zdroje načteny.')).catch(err=>status(err.message,'error'));
+}
+document.addEventListener('rosap:page-changed',bind);bind();
 })();

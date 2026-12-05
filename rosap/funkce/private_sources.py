@@ -82,6 +82,11 @@ class PinnedHTTPS(http.client.HTTPSConnection):
             sock.close(); raise
 
 
+def timestamp():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
 def transfer(d,secret,download):
     u=urlsplit(d['url']); headers={'Accept-Encoding':'identity'}
     if d['authentication']!='none':
@@ -98,7 +103,7 @@ def transfer(d,secret,download):
         if r.getheader('Content-Encoding','identity').lower()!='identity': raise ValueError('Nepodporované kódování odpovědi.')
         length=r.getheader('Content-Length')
         if length and (not length.isdecimal() or int(length)>LIMIT): raise ValueError('Nepovolená velikost souboru.')
-        if not download: return {'message':'HTTPS spojení ověřeno; obsah zatím neověřen.'}
+        if not download: return {'message':'HTTPS spojení ověřeno; obsah zatím neověřen.', 'http_status':200, 'authentication':d['authentication'], 'verified_at':timestamp()}
         dest=ROOT/'downloads'/d['filename']
         if dest.exists(): raise ValueError('Soubor již existuje; nepřepisuji.')
         fd,tmp=tempfile.mkstemp(dir=dest.parent)
@@ -117,7 +122,7 @@ def transfer(d,secret,download):
         with open(tmp,'rb') as f: magic=f.read(4)
         if (d['filename'].endswith('.zip') and magic[:2]!=b'PK') or (d['filename'].endswith('.tar.gz') and magic[:2]!=b'\x1f\x8b'): raise ValueError('Soubor neodpovídá formátu.')
         os.link(tmp,dest)
-        return {'message':'Staženo a SHA-256 ověřen: '+str(dest),'size':size}
+        return {'message':'Balíček stažen; SHA-256 souhlasí.', 'size':size, 'sha256':h.hexdigest(), 'path':str(dest), 'http_status':200, 'authentication':d['authentication'], 'verified_at':timestamp()}
     finally:
         conn.close()
         if tmp: Path(tmp).unlink(missing_ok=True)
@@ -132,6 +137,7 @@ def execute(data):
         if action=='delete':
             items.pop(data.get('name'),None); save(items); return {'message':'Konfigurace odstraněna.'}
         d=clean(data.get('config'))
+        if action=='validate': return {'message':'Konfigurace je platná.'}
         if action=='code': return {'text':json.dumps(d,ensure_ascii=False,indent=2) if data.get('format')=='json' else yaml.safe_dump(d,allow_unicode=True,sort_keys=False)}
         secret=data.get('secret','')
         if not isinstance(secret,str) or len(secret)>4096 or any(ord(c)<33 or ord(c)>126 for c in secret): raise ValueError('Neplatný klíč.')
@@ -139,6 +145,7 @@ def execute(data):
         if not secret and old.get('config',{}).get('url')==d['url'] and old.get('config',{}).get('authentication')==d['authentication']: secret=old.get('secret','')
         if d['authentication']=='none': secret=''
         if action=='save':
+            if d['authentication']!='none' and not secret: raise ValueError('Chybí přístupový klíč.')
             if len(items)>=50 and d['name'] not in items: raise ValueError('Maximum 50 zdrojů.')
             items[d['name']]={'config':d,'secret':secret}; save(items); return {'message':'Uloženo místně.'}
         if action in ('verify','download'): return transfer(d,secret,action=='download')
@@ -146,11 +153,20 @@ def execute(data):
 
 
 def render():
-    return '''<details class="rosap-card" style="border:1px solid #8661b7;padding:12px;margin:12px 0" id="private-sources"><summary>Soukromá úložiště aplikací a integrací</summary>
-<p>HTTPS · pouze ruční stažení · bez instalace. Klíče zůstávají místně.</p>
-<label>Uložené zdroje <select id="ps-list"><option value="">Nový zdroj</option></select></label>
-<button type="button" data-ps="manual">Ruční nastavení</button> <button type="button" data-ps="yaml">YAML</button> <button type="button" data-ps="json">JSON</button>
-<div id="ps-manual"><p><label>Název <input id="ps-name" maxlength="80"></label></p><p><label>Úplná HTTPS URL balíčku <input id="ps-url" type="url" size="60"></label></p><p><label>Autentizace <select id="ps-authentication"><option value="none">Bez klíče</option><option value="bearer">Bearer</option><option value="rosap_token">X-ROSAP-Token</option></select></label></p><p><label>Název souboru <input id="ps-filename" placeholder="package.tar.gz"></label></p><p><label>Očekávaný SHA-256 <input id="ps-sha256" size="64"></label></p></div>
-<div id="ps-code" hidden><textarea id="ps-text" rows="9" style="width:100%"></textarea><button type="button" data-ps="parse">Použít kód</button></div>
-<p><label>Klíč (prázdný ponechá uložený pro stejnou URL) <input id="ps-secret" type="password" autocomplete="new-password"></label></p>
-<button type="button" data-ps="save">Uložit</button> <button type="button" data-ps="verify">Ověřit</button> <button type="button" data-ps="download">Stáhnout</button> <button type="button" data-ps="delete">Odstranit zdroj</button><p id="ps-status" role="status"></p></details>'''
+    return '''<details class="rosap-card" id="private-sources" open><summary>Soukromá úložiště aplikací a integrací</summary>
+<p>HTTPS · ověření a stažení. Klíče zůstávají místně. Pilot aktualizace pouze ROSAP Guest 0.1.15 přes HA Ingress.</p>
+<div id="ps-status" role="status" aria-live="polite" tabindex="-1">Načítám uložené zdroje…</div>
+<div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Název</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="ps-list"></tbody></table></div>
+<button type="button" data-ps="new">Přidat zdroj</button>
+<details id="ps-editor" hidden><summary>Nastavení zdroje – ručně / YAML / JSON</summary>
+<div><button type="button" data-ps="manual">Ručně</button><button type="button" data-ps="yaml">YAML zdroje</button><button type="button" data-ps="json">JSON zdroje</button></div>
+<div id="ps-manual"><p><label>Název <input id="ps-name" maxlength="80"></label></p><p><label>Úplná HTTPS URL balíčku <input id="ps-url" type="url"></label></p><p><label>Autentizace <select id="ps-authentication"><option value="none">Bez klíče</option><option value="bearer">Bearer</option><option value="rosap_token">X-ROSAP-Token</option></select></label></p><p><label>Název souboru <input id="ps-filename" placeholder="package.tar.gz"></label></p><p><label>Očekávaný SHA-256 <input id="ps-sha256"></label></p></div>
+<div id="ps-code" hidden><p>Konfigurace tohoto zdroje, nikoli rozložení záložky. Klíč vložte samostatně.</p><textarea id="ps-text" rows="9" style="width:100%" aria-label="Konfigurace soukromého zdroje"></textarea><button type="button" data-ps="parse">Použít kód</button></div>
+<p><label>Klíč (prázdný ponechá uložený pro stejný název, URL a autentizaci) <input id="ps-secret" type="password" autocomplete="new-password"></label></p>
+<button type="button" data-ps="validate">Validovat</button><button type="button" data-ps="save">Uložit</button><button type="button" data-ps="verify">Ověřit</button><button type="button" data-ps="download">Stáhnout</button><button type="button" data-ps="cancel">Zavřít</button></details>
+<details><summary>Nahrát místní archiv / aktualizovat ROSAP Guest</summary>
+<p>Pilot pouze pro ROSAP Guest 0.1.14 → 0.1.15. Žádná automatická instalace závislostí ani restart HA.</p>
+<label>Archiv <input id="ps-pilot-file" type="file" accept=".tar.gz"></label><button type="button" data-ps="pilot_upload">Nahrát a ověřit</button>
+<p><label>Název již staženého archivu <input id="ps-pilot-filename" placeholder="rosap_guest_0.1.15_vyvoj.tar.gz"></label><button type="button" data-ps="pilot_downloaded">Použít stažený</button></p>
+<div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Aplikace</th><th>Nainstalováno</th><th>Cílová verze</th><th>Stav</th><th>Akce</th></tr></thead><tbody><tr><td>ROSAP Guest</td><td id="ps-pilot-installed">Neověřeno</td><td>0.1.15</td><td id="ps-pilot-state">Zatím neověřeno</td><td><select id="ps-pilot-action" aria-label="Akce ROSAP Guest"><option value="">Akce</option><option value="pilot_check">Ověřit podmínky</option><option value="pilot_stage">Připravit zdroje</option><option value="pilot_update">Aktualizovat s HA zálohou</option><option value="pilot_status">Ověřit stav</option></select></td></tr></tbody></table></div></details>
+<h3>Výsledek poslední operace</h3><div id="ps-result" aria-live="polite">Zatím neprovedeno.</div></details>'''

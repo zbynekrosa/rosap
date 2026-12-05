@@ -1,5 +1,5 @@
 name: ROSAP
-version: 0.1.12
+version: 0.1.14
 slug: rosap
 description: Application Manager for Home Assistant
 url: https://github.com/zbynekrosa/rosap
@@ -19,7 +19,10 @@ ports:
 ports_description:
   8449/tcp: Samostatný HTTPS přístup ROSAP (volitelný)
 map:
-- ssl:ro
+- type: ssl
+  read_only: true
+- type: local_apps
+  read_only: false
 options:
   standalone_enabled: false
   location_name: ""
@@ -35,4 +38,4 @@ schema:
     - str
 homeassistant_api: true
 hassio_api: true
-hassio_role: default
+hassio_role: manager

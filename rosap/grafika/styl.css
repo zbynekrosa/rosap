@@ -374,3 +374,11 @@ a.rosap-brand:focus-visible {
 #sc-version {padding:12px 0;font-weight:600;}
 #startup-check [hidden],#private-sources [hidden] {display:none!important;}
 #startup-check details {padding:12px;border:1px solid #8885;border-radius:8px;margin:12px 0;}
+#ps-status {position:sticky;top:0;z-index:2;background:#242424;color:#fff;padding:12px;border:1px solid #888;border-radius:8px;margin:12px 0;overflow-wrap:anywhere;}
+#ps-status[data-kind="success"] {background:#123a2c;border-color:#34d399;color:#d1fae5;}
+#ps-status[data-kind="error"] {background:#491d23;border-color:#f87171;color:#fee2e2;}
+#ps-editor {border:1px solid #8885;border-radius:8px;padding:12px;margin:12px 0;}
+#private-sources button[aria-pressed="true"] {background:#30575d;}
+#private-sources td:last-child {overflow-wrap:anywhere;}
+#ps-list td:last-child {width:11rem;}
+#ps-result {overflow-x:auto;overflow-wrap:anywhere;}
