@@ -47,27 +47,24 @@ function importMode(){const web=el('mi-import-source').value==='web',secure=!web
 file.addEventListener('change',()=>{el('ms-import-pass').value='';importMode();});el('mi-import-source').onchange=()=>{button('secure','clear').click();clearImport();importMode();};button('mail','clear').addEventListener('click',()=>{button('secure','clear').click();importMode();});button('secure','clear').addEventListener('click',importMode);mode();importMode();read.click();
 }
 
+const apiStates={online:['Online','#41bd78'],warning:['Chyba kontroly','#e7ad49'],offline:['Nedostupné','#ed6262'],unknown:['Neověřeno','#aaa'],inactive:['Neaktivní','#aaa']};
+function remoteSummary(s){const el=document.querySelector('[data-ra-summary]');if(!el)return;el.textContent='API '+s.online+'/'+s.total+(s.offline?' · Výpadky: '+s.offline:'')+(s.warning?' · Chyby: '+s.warning:'')+(s.unknown?' · Neověřeno: '+s.unknown:'');el.style.color=s.offline?'#ed6262':s.warning?'#e7ad49':s.online&&s.online+s.inactive===s.total?'#41bd78':'#aaa';}
 function remoteBind(){
  const root=document.getElementById('remote-api');if(!root||root.dataset.bound)return;root.dataset.bound='1';
- const q=k=>root.querySelector('[data-ra="'+k+'"]');const call=(a,x={})=>api('remote-api',root.dataset.view,a,x);
- let savedUrl='', configured=false;
- const report=d=>{configured=Boolean(d.configured);savedUrl=d.url||'';q('url').value=savedUrl;q('limit').value=String(d.limit||10);q('key').placeholder=configured?'Klíč uložen':'Zadejte klíč';q('status').textContent=configured?'Neověřeno':'Nenastaveno';q('http').textContent='—';q('seconds').textContent='—';};
- q('action').disabled=true;
- call('status').then(report).catch(e=>{q('status').textContent='Chyba';q('result').textContent=e.message;}).finally(()=>q('action').disabled=false);
- q('action').onchange=async()=>{const a=q('action').value;if(!a)return;q('action').disabled=true;
- try{
- if(a==='forget'&&!confirm('Odebrat místní testovací připojení?'))return;
- if(a==='save'||a==='forget'){
- await call(a,a==='save'?{url:q('url').value.trim(),key:q('key').value,limit:Number(q('limit').value)}:{});
- report(await call('status'));q('result').textContent=a==='save'?'Připojení uloženo. Spusťte test.':'Připojení odebráno.';return;
+ const q=k=>root.querySelector('[data-ra="'+k+'"]');const call=(a,x={})=>api('remote-api',root.dataset.view,a,x);let busy=false;
+ function makeRow(d){const tr=q('rows').insertRow();tr.dataset.id=d.id||'';const cell=()=>tr.insertCell();const field=(key,value,type='text')=>{const el=document.createElement('input');el.type=type;el.dataset.field=key;el.setAttribute('aria-label',key);el.autocomplete=type==='password'?'new-password':'off';if(type==='checkbox')el.checked=Boolean(value);else el.value=value??'';cell().append(el);return el;};
+ const name=field('name',d.name),url=field('url',d.url,'url'),key=field('key','','password');key.placeholder=d.id?'Klíč uložen':'Zadejte klíč';const limit=field('limit',d.limit||10,'number');limit.min=1;limit.max=100;limit.style.width='65px';const interval=field('interval',d.interval||60,'number');interval.min=60;interval.max=3600;interval.style.width='80px';const enabled=field('enabled',d.enabled??true,'checkbox'),notify=field('notify',d.notify??false,'checkbox');for(const k of ['http','seconds','checked','state']){const c=cell();c.dataset.value=k;}
+ const action=document.createElement('select');for(const [v,t] of [['','Akce'],['save','Uložit'],['get','Test čtení'],['post','Test odeslání'],['forget','Odebrat']])action.add(new Option(t,v));cell().append(action);paint(tr,d);
+ action.onchange=async()=>{const a=action.value;action.value='';if(!a||busy)return;busy=true;action.disabled=true;try{if(a==='forget'&&!confirm('Odebrat připojení?'))return;if(a==='forget'&&!d.id){tr.remove();return;}if(!d.id&&a!=='save')throw Error('Nejprve uložte připojení.');if(['get','post'].includes(a)&&(url.value.trim()!==d.url||key.value))throw Error('Nejprve uložte změněné připojení.');const data={id:d.id,limit:Number(limit.value)};if(a==='save')Object.assign(data,{name:name.value,url:url.value.trim(),key:key.value,interval:Number(interval.value),enabled:enabled.checked,notify:notify.checked});q('result').textContent='Probíhá…';const out=await call(a,data);if(a==='save'||a==='forget')draw(out);else update(out);q('result').textContent=out.ok===false?out.error:a==='save'?'Připojení uloženo.':a==='forget'?'Připojení odebráno.':a.toUpperCase()+': '+out.count+' záznamů | '+out.bytes+' B';}catch(e){q('result').textContent=e.message;}finally{key.value='';busy=false;action.disabled=false;}};
  }
- if(!configured||savedUrl!==q('url').value.trim()||q('key').value)throw Error('Nejprve uložte nastavení připojení.');
- q('status').textContent='Test probíhá';q('http').textContent='—';q('seconds').textContent='—';q('result').textContent='Probíhá '+(a==='get'?'test čtení':'test odeslání')+'…';
- const d=await call(a,{limit:Number(q('limit').value)});
- q('http').textContent=d.http??'—';q('seconds').textContent=typeof d.seconds==='number'?d.seconds+' s':'—';q('status').textContent=d.ok?'Ověřeno':'Chyba';
- q('result').textContent=(a==='get'?'GET':'POST')+': '+(d.ok?d.count+' záznamů | '+d.bytes+' B':d.error||'Test selhal.');
- }catch(e){q('status').textContent='Chyba';q('result').textContent=e.message;}finally{q('key').value='';q('action').value='';q('action').disabled=false;}};
+ function paint(tr,d){for(const k of ['http','seconds','checked','state']){const e=tr.querySelector('[data-value="'+k+'"]');if(k==='state'){const st=apiStates[d.state]||apiStates.unknown;e.textContent='● '+st[0];e.style.color=st[1];e.title=d.message||'';if(['warning','offline'].includes(d.state)&&d.message)e.textContent+=' · '+d.message;}else e.textContent=k==='checked'&&d.checked?new Date(d.checked).toLocaleString():k==='seconds'&&d.seconds!=null?d.seconds+' s':d[k]??'—';}}
+ function update(d){remoteSummary(d.summary);const s=d.summary;q('counts').textContent='Celkem: '+s.total+' | Online: '+s.online+' | Chyba: '+(s.warning+s.offline)+' | Neověřeno: '+s.unknown+' | Neaktivní: '+s.inactive;for(const tr of q('rows').rows){const row=d.rows.find(x=>x.id===tr.dataset.id);if(row)paint(tr,row);}q('history').replaceChildren();for(const e of [...d.history].reverse()){const tr=q('history').insertRow();for(const v of [new Date(e.time).toLocaleString(),e.name,apiStates[e.state]?.[0]||e.state,e.message])tr.insertCell().textContent=v;}if(!d.history.length)q('history').insertRow().insertCell().textContent='Bez evidovaných výpadků.';}
+ function draw(d){q('rows').replaceChildren();for(const x of d.rows)makeRow(x);update(d);}
+ q('add').onclick=()=>{if(!busy&&!q('rows').querySelector('tr[data-id=""]'))makeRow({name:'',enabled:true,notify:false,state:'unknown'});};
+ busy=true;call('status').then(draw).catch(e=>q('result').textContent=e.message).finally(()=>busy=false);
+ root.refreshRemote=()=>{if(!busy)return call('status').then(update);};
 }
-document.addEventListener('rosap:page-changed',remoteBind);remoteBind();
+let summaryBusy=false;async function refreshRemote(){if(summaryBusy||!document.querySelector('[data-ra-summary]'))return;summaryBusy=true;try{const root=document.getElementById('remote-api');if(root?.refreshRemote)await root.refreshRemote();else {const view=new URL(location.href).searchParams.get('view')||'prehled';remoteSummary((await api('remote-api',view,'summary')).summary);}}catch(e){const el=document.querySelector('[data-ra-summary]');if(el){el.textContent='API – stav nedostupný';el.style.color='#aaa';}}finally{summaryBusy=false;}}
+document.addEventListener('rosap:page-changed',()=>{remoteBind();refreshRemote();});remoteBind();refreshRemote();setInterval(refreshRemote,15000);
 document.addEventListener('rosap:page-changed',bind);bind();
 })();

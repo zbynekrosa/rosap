@@ -1,3 +1,8 @@
+## 0.1.29 – monitoring vzdálených testovacích API
+- Více připojení, místní migrace původního klíče, souhrn v hlavičce, průběžná kontrola jednoho syntetického záznamu. Interval 60–3600 s, nejvýše 20 služeb, jeden požadavek současně.
+- Tři chyby znamenají výpadek; historie až 200 událostí; volitelné oznámení HA při výpadku a obnově.
+- Bez automatické synchronizace ostrých dat. Původní navigace a grafické styly zachovány. Provozní ověření následuje.
+
 ## 0.1.28 – diagnostika API a konfigurace v banneru
 - Testovací GET a POST mají jednotnou dávku 1–100; stav rozlišuje uložení a skutečný výsledek testu. HTTP, odezva a bezpečná diagnostika bez klíčů nebo obsahu odpovědi.
 - YAML/JSON synchronizace a diagnostiky se otevírá přímo v původním banneru. Konfigurovatelný typ karty remote_api; místní klíč zůstává mimo YAML.

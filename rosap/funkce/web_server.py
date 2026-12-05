@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.28"
+VERSION = "0.1.29"
 import overview
 import mail_inventory
 import mail_secure
@@ -602,8 +602,11 @@ def make_handler(
                     1,
                 )
 
+                if token and not self.is_standalone():
+                    content = content.replace('</header>', '<a data-ra-summary href="?view=nastaveni&amp;device='+device+'" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#aaa;font-size:13px;text-decoration:none;background:#000;padding:4px 8px" aria-live="polite">API – načítání</a></header>', 1).replace('<header class="rosap-top-header">','<header class="rosap-top-header" style="position:relative">',1)
+
                 page = (
-                    '<!DOCTYPE html>'
+                    '<!DOCTYPE html>' 
                     '<html lang="cs">'
                     '<head>'
                     '<meta charset="utf-8">'
@@ -634,7 +637,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.28" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.29" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '
@@ -805,7 +808,7 @@ def make_handler(
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
                     return
                 if route == '/api/remote-api':
-                    if self.is_standalone() or view not in ('nastaveni', 'synchronizace'):
+                    if self.is_standalone() or (action != 'summary' and view not in ('nastaveni', 'synchronizace')):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try: self.send_json(remote_api.execute(action,data))
                     except ValueError as exc: self.send_json({'error':str(exc)},400)
@@ -1011,6 +1014,7 @@ def main():
         flush=True,
     )
 
+    remote_api.start_monitor()
     server.serve_forever()
 
 
