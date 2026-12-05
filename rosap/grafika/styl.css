@@ -360,3 +360,17 @@ a.rosap-brand:focus-visible {
 .rosap-grid > details > summary {cursor:pointer;font-weight:bold;}
 .rosap-settings-links {display:flex;flex-wrap:wrap;gap:8px;}
 @media (max-width:700px){.rosap-grid > .rosap-card {grid-column:1 / -1 !important;}}
+
+/* Consistent local administration controls */
+#startup-check, #private-sources {margin:12px 0;padding:16px;border:1px solid #8661b7;border-radius:12px;min-width:0;}
+#startup-check summary,#private-sources summary {cursor:pointer;font-weight:700;margin-bottom:12px;}
+#startup-check label,#private-sources label,#peer-manual label,form[data-rosap-admin] label {display:flex;flex-direction:column;gap:6px;margin:10px 0;min-width:0;}
+#startup-check input,#private-sources input,#private-sources select,#peer-manual input,#peer-manual select,form[data-rosap-admin] input {box-sizing:border-box;width:100%;max-width:100%;padding:10px;border:1px solid #8888;border-radius:7px;background:transparent;color:inherit;font:inherit;}
+#startup-check button,#private-sources button,[data-peer],form[data-rosap-admin] button {padding:8px 14px;margin:4px 4px 4px 0;border:1px solid #8888;border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+#startup-check button:hover,#private-sources button:hover,[data-peer]:hover,form[data-rosap-admin] button:hover {background:#30575d;}
+#startup-check table {width:100%;border-collapse:collapse;text-align:left;}
+#startup-check td,#startup-check th {padding:9px;border-bottom:1px solid #8885;overflow-wrap:anywhere;}
+#sc-rows,#sc-history {overflow-x:auto;}
+#sc-version {padding:12px 0;font-weight:600;}
+#startup-check [hidden],#private-sources [hidden] {display:none!important;}
+#startup-check details {padding:12px;border:1px solid #8885;border-radius:8px;margin:12px 0;}

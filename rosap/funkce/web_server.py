@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.11"
+VERSION = "0.1.12"
 import private_sources
 from startup_check import StartupCheck
 INGRESS_IP = "172.30.32.2"
@@ -127,7 +127,7 @@ def make_handler(
 
     local_server = LocalServer()
     local_server.start()
-    startup_check = StartupCheck(local_server, server_identity)
+    startup_check = StartupCheck(local_server, server_identity, VERSION)
     startup_check.start()
     vpn = TailscaleAnalytics(local_server, server_identity)
     vpn.start()
@@ -521,7 +521,7 @@ def make_handler(
                     + ('<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/icon-192.png">' if self.is_standalone() else '') +
                     '<link rel="stylesheet" href="assets/layout.css?v=0.1.10.1">'
                     '<link rel="stylesheet" '
-                    'href="assets/styl.css?v=0.1.10.1">'
+                    'href="assets/styl.css?v=0.1.12">'
                     '<link rel="stylesheet" '
                     'href="assets/evidence.css?v=0.1.10.1">'
                     + (
@@ -537,11 +537,11 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/startup_check.js?v=0.1.11" defer></script>'
-                    + '<script src="assets/private_sources.js?v=0.1.11" defer></script>'
+                    + '<script src="assets/startup_check.js?v=0.1.12" defer></script>'
+                    + '<script src="assets/private_sources.js?v=0.1.12" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
-                    + '<script src="assets/navigace.js?v=0.1.10.1" '
+                    + '<script src="assets/navigace.js?v=0.1.12" '
                     'defer></script>'
                     + '<script src="assets/admins.js" defer></script>'
                     + ('<button type="button" data-rosap-logout>Odhlásit</button><script src="assets/pwa.js" defer></script>' if self.is_standalone() else '')

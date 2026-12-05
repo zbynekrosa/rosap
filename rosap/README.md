@@ -1,6 +1,6 @@
 # ROSAP
 
-Version 0.1.8
+Version 0.1.12
 
 Application and project manager
 for Home Assistant.
@@ -8,7 +8,7 @@ for Home Assistant.
 Features:
 
 - Responsive desktop and mobile interface.
-- Four navigation tabs in one row.
+- Five navigation tabs in one row.
 - Clickable header opens the overview.
 - Asynchronous navigation.
 - Browser caching of static assets.

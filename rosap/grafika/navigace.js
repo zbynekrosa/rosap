@@ -122,6 +122,7 @@
             normalizeLinks();
             window.ROSAPEditor?.bind();
             window.ROSAPOrder?.bind();
+            document.dispatchEvent(new Event("rosap:page-changed"));
 
         } catch (error) {
             if (error.name !== "AbortError") {

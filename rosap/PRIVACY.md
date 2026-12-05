@@ -6,3 +6,5 @@ Source settings and credentials are stored in the application's private persiste
 Existing features can process local HA inventory, administrator identities, network addresses and user-configured peer endpoints. The operator is responsible for access control, retention, lawful processing and the privacy information appropriate to their deployment. No claim of certified GDPR compliance is made.
 
 Startup diagnostics use local Supervisor and HA Core APIs, and a temporary local write probe. No diagnostic results are sent to ROSAP servers. Location settings are stored locally.
+
+Local startup history stores up to 30 observed version records, timestamps and readiness outcomes in `/data/startup_history.json`. No personal identifiers or remote transmission are required by this history.

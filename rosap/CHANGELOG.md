@@ -1,3 +1,9 @@
+## 0.1.12
+
+- Rebind startup diagnostics and private sources after asynchronous navigation.
+- Show real readiness results and local history of observed versions; unknown prior versions remain unknown.
+- Consistent administration form styling. No automatic installation or HA restart.
+
 ## 0.1.11 – startup readiness
 
 - Local startup diagnostics and administrator-only location editor (manual / YAML / JSON).
