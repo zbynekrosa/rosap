@@ -92,8 +92,8 @@ class UIRenderer:
                 body = "".join(self.render_configured_card(c, cfg, runtime, device, perspective) for c in self.ordered("rosap.view."+child+".cards", cfg["cards"], device))
                 if kind == "settings_diagnostics":
                     body += "<!--ROSAP_SETTINGS_DIAGNOSTICS-->"
-                elif not body:
-                    body = "<p>Zatím nenakonfigurováno.</p>"
+                elif kind == "settings_sync":
+                    body += "<!--ROSAP_REMOTE_API-->"
                 body += f'<div class="rosap-settings-links rosap-settings-vertical"><a class="rosap-subtab" href="?view={child}&amp;device={text(device)}">Otevřít konfiguraci</a></div>'
             elif kind == "standalone_status":
                 body = "<!--ROSAP_STANDALONE_STATUS-->"

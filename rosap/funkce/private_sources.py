@@ -167,6 +167,6 @@ def render():
 <details><summary>Nahrát místní archiv / aktualizovat ROSAP Guest</summary>
 <p>Pilot pouze pro ROSAP Guest 0.1.14 → 0.1.15. Žádná automatická instalace závislostí ani restart HA.</p>
 <label>Archiv <input id="ps-pilot-file" type="file" accept=".tar.gz"></label><button type="button" data-ps="pilot_upload">Nahrát a ověřit</button>
-<p><label>Název již staženého archivu <input id="ps-pilot-filename" placeholder="rosap_guest_0.1.15_vyvoj.tar.gz"></label><button type="button" data-ps="pilot_downloaded">Použít stažený</button></p>
+<p><label>Název již staženého archivu <input id="ps-pilot-filename" placeholder="package.tar.gz"></label><button type="button" data-ps="pilot_downloaded">Použít stažený</button></p>
 <div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Aplikace</th><th>Nainstalováno</th><th>Cílová verze</th><th>Stav</th><th>Akce</th></tr></thead><tbody><tr><td>ROSAP Guest</td><td id="ps-pilot-installed">Neověřeno</td><td>0.1.15</td><td id="ps-pilot-state">Zatím neověřeno</td><td><select id="ps-pilot-action" aria-label="Akce ROSAP Guest"><option value="">Akce</option><option value="pilot_check">Ověřit podmínky</option><option value="pilot_stage">Připravit zdroje</option><option value="pilot_update">Aktualizovat s HA zálohou</option><option value="pilot_status">Ověřit stav</option></select></td></tr></tbody></table></div></details>
 <h3>Výsledek poslední operace</h3><div id="ps-result" aria-live="polite">Zatím neprovedeno.</div></details>'''

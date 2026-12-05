@@ -35,11 +35,12 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.26"
+VERSION = "0.1.27"
 import overview
 import mail_inventory
 import mail_secure
 import mail_web
+import remote_api
 import mail_readiness
 import private_sources
 import guest_install
@@ -560,6 +561,8 @@ def make_handler(
                     )
 
                 if view == "nastaveni":
+                    content = content.replace("<!--ROSAP_REMOTE_API-->", remote_api.render() if token and not self.is_standalone() else "<p>Pouze správce HA Ingress.</p>", 1)
+                    content = content.replace("<!--ROSAP_REMOTE_API-->", "")
                     content = content.replace("<!--ROSAP_SETTINGS_DIAGNOSTICS-->", extra)
                     extra = ""
 
@@ -607,7 +610,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.26-compact">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.27-compact">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -619,7 +622,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.26" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.27" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '
@@ -720,7 +723,7 @@ def make_handler(
 
             route = urlsplit(self.path).path
 
-            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory", "/api/overview"):
+            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory", "/api/overview", "/api/remote-api"):
 
                 self.send_json(
                     {"error": "Nenalezeno."}, 404
@@ -788,6 +791,13 @@ def make_handler(
                         self.send_json({'error':'Pouze správce HA Ingress.'},403); return
                     try: self.send_json(startup_check.execute(data))
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
+                    return
+                if route == '/api/remote-api':
+                    if self.is_standalone() or view != 'nastaveni':
+                        self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
+                    try: self.send_json(remote_api.execute(action,data))
+                    except ValueError as exc: self.send_json({'error':str(exc)},400)
+                    except Exception: self.send_json({'error':'Operace API selhala.'},400)
                     return
                 if route == '/api/overview':
                     if self.is_standalone() or view != 'prehled':

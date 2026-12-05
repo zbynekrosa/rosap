@@ -29,13 +29,13 @@
 - Identita je první panel Přehledu. Všechny bannery při vstupu do záložky a návratu přes historii jsou sbalené; při chybě identity se nabídne ruční nastavení bez automatického otevření.
 - Přehled čte systémový disk Supervisor /host/info a samostatné statistiky Core a Supervisoru (nejde o celkovou CPU/RAM zátěž hostitele). Nedostupné hodnoty nejsou odhadovány.
 - Samostatný sbalovací panel záloh: seznam /backups/info, filtr umístění, volba sloupců, počet a součet evidovaných velikostí. Stažení místní kopie TAR přes Supervisor, po potvrzení, jednorázový token vázaný na ověřeného místního správce HA Ingress s platností 60 s; opakované použití odmítnuto. Zálohy pouze v cloudu nebo na síťovém úložišti stahujte nativním rozhraním HA. Žádné mazání, vytváření, obnovování ani odesílání záloh.
-- Bez nových systémových oprávnění oproti předchozí 0.1.16. Test syntaxe Python/JS/YAML a simulace seznamu záloh a jednorázových oprávnění OK; skutečný Supervisor, velké přenosy přes Ingress a grafické zobrazení na APCI dosud neověřeny.
+- Bez nových systémových oprávnění oproti předchozí 0.1.16. Test syntaxe Python/JS/YAML a simulace seznamu záloh a jednorázových oprávnění OK; skutečný Supervisor, velké přenosy přes Ingress a grafické zobrazení v testovací instalaci dosud neověřeny.
 
 ## 0.1.16 – přehlednější rozhraní a společná identita
 - Identita místního serveru je dostupná v Přehledu, Serverech, Aplikacích a projektech a Nastavení ROSAP (ověřený správce HA Ingress). Ruční nastavení, YAML i JSON používají stejný existující validační a ukládací mechanismus. UUID se nemění, změna inicializovaného prefixu je odmítnuta.
 - Podzáložky Aplikace a Poštovní účty; počty IMAP/SMTP, datum načtení, filtrování typu, výběr sloupců pro aktuální zobrazení, výraznější akce. Při chybě identity se rozbalí její formulář. Export zůstává úplný, bez hesel, nezávislý na filtru.
 - Výchozí sbalení konfigurovaných bannerů a diagnostiky. Pokročilý editor rozložení není editorem identity.
-- Žádná nová systémová oprávnění oproti 0.1.15, žádný import integrací, automatický přenos ani restart Core. Provozní a grafické ověření na APCI dosud neprovedeno.
+- Žádná nová systémová oprávnění oproti 0.1.15, žádný import integrací, automatický přenos ani restart Core. Provozní a grafické ověření v testovací instalaci dosud neprovedeno.
 
 ## 0.1.15 – offline evidence poštovních účtů
 
