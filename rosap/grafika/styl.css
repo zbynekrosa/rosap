@@ -408,3 +408,30 @@ a.rosap-brand:focus-visible {
 .mi-help {margin-top:16px;padding:10px;border:1px solid #8885;border-radius:8px;}
 .mi-help summary {cursor:pointer;font-weight:600;}
 .rosap-overview {display:grid;gap:12px;margin:12px 0}.rosap-overview details.rosap-local-banner{border:1px solid #9370bd;border-radius:10px;padding:12px}.rosap-overview summary{cursor:pointer;font-weight:600}.rosap-overview table{width:100%;border-collapse:collapse}.rosap-overview td,.rosap-overview th{padding:9px;text-align:left;border-bottom:1px solid #7775}.rosap-overview [data-ov-cols]{display:flex;flex-wrap:wrap;gap:10px;padding:8px}.rosap-overview .mi-table-wrap{overflow:auto}
+
+/* 0.1.17 shared visual system */
+:root {--rosap-primary:#30545b;--rosap-accent:#79acb8;--rosap-panel-border:#9370bd;}
+.rosap-page-heading {margin:0 0 12px;padding:0;}
+.rosap-page-heading h2 {font-size:1.35rem;margin:0;font-weight:700;}
+.rosap-main .rosap-view-header:empty,.rosap-main .rosap-grid:empty {display:none;}
+.rosap-main .rosap-view:has(>.rosap-grid:empty){display:none;}
+.rosap-main .rosap-card,.rosap-main details.rosap-local-banner,.rosap-main #startup-check,.rosap-main #private-sources,.rosap-main .rosap-order-panel,.rosap-main .rosap-yaml-editor,.rosap-main .rosap-identity,.rosap-main .rosap-mail,.rosap-server-summary {border:1px solid var(--rosap-panel-border)!important;border-radius:10px;margin:12px 0;padding:14px;}
+.rosap-main .rosap-grid>.rosap-card {margin:0;}
+.rosap-main details>summary {font-size:1rem;font-weight:650;cursor:pointer;line-height:1.5;margin:0;}
+.rosap-main details[open]>summary {margin-bottom:12px;}
+.rosap-main .rosap-identity>summary {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;list-style:none;}
+.rosap-identity>summary::-webkit-details-marker {display:none;}
+.rosap-identity>summary::before {content:'▸';color:inherit;}
+.rosap-identity[open]>summary::before {content:'▾';}
+.rosap-identity>summary strong {margin-right:auto;}
+.rosap-identity .ri-edit-label {border:1px solid #8888;border-radius:7px;padding:8px 12px;opacity:1;}
+.rosap-identity[data-missing=true] [data-ri=state]{color:#e5b85c;}
+.rosap-identity [data-ri=message]:empty{display:none;}
+.rosap-tab,.rosap-subtab,.ri-tabs button,.ri-modes button,.rosap-settings-links a {min-height:42px;border:1px solid var(--rosap-border);border-radius:8px;padding:9px 14px;font:inherit;display:inline-flex;align-items:center;justify-content:center;}
+.rosap-tab.active,.rosap-subtab.active,.ri-tabs button[aria-pressed=true],.ri-modes button[aria-pressed=true],button.ri-primary {background:var(--rosap-primary)!important;color:white!important;border-color:var(--rosap-accent)!important;}
+.rosap-main button,.rosap-main select {border-radius:7px;min-height:36px;font:inherit;}
+.rosap-main button:not(:disabled):hover {border-color:var(--rosap-accent);}
+.rosap-server-summary h3 {margin:0 0 12px;font-size:1rem;}
+.rosap-summary-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;}
+.rosap-summary-grid>div {display:grid;gap:4px;overflow-wrap:anywhere;padding:8px;border:1px solid #8885;border-radius:7px;}
+.rosap-summary-grid small {opacity:.8;}

@@ -85,13 +85,13 @@ def snapshot(identity, path=PATH):
 
 
 def identity_panel(view):
-    return f'''<section class="rosap-identity" data-identity-view="{view}">
-<div class="ri-head"><strong>Identita místního serveru</strong><span data-ri="state" role="status">Načítám…</span><button type="button" data-ri-action="toggle" aria-expanded="false">Nastavit lokalitu</button></div>
-<div data-ri="form" hidden><div class="ri-modes"><button type="button" data-ri-action="manual" aria-pressed="true">Ručně</button><button type="button" data-ri-action="yaml" aria-pressed="false">YAML</button><button type="button" data-ri-action="json" aria-pressed="false">JSON</button></div>
+    return f'''<details class="rosap-identity" data-identity-view="{view}">
+<summary class="ri-head"><strong>Identita místního serveru</strong><span data-ri="state" role="status">Načítám…</span><span class="ri-edit-label">Nastavit lokalitu ▾</span></summary>
+<div data-ri="form"><div class="ri-modes"><button type="button" data-ri-action="manual" aria-pressed="true">Ručně</button><button type="button" data-ri-action="yaml" aria-pressed="false">YAML</button><button type="button" data-ri-action="json" aria-pressed="false">JSON</button></div>
 <div data-ri="manual" class="ri-fields"><label>Název lokality<input data-ri="name" autocomplete="off"></label><label>Prefix lokality<input data-ri="prefix" autocomplete="off"></label></div>
 <label data-ri="code-wrap" hidden>Konfigurace identity<textarea data-ri="code" rows="4" spellcheck="false"></textarea></label>
 <div class="ri-actions"><button type="button" data-ri-action="validate">Ověřit</button><button type="button" class="ri-primary" data-ri-action="save">Uložit nastavení</button></div>
-<small>Jedna společná identita pro všechny záložky. Po prvním nastavení nelze prefix měnit bez migrace.</small></div><p data-ri="message" role="status"></p></section>'''
+<small>Jedna společná identita pro všechny záložky. Po prvním nastavení nelze prefix měnit bez migrace.</small></div><p data-ri="message" role="status"></p></details>'''
 
 
 def tabs(applications):

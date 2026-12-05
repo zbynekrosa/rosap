@@ -1,5 +1,5 @@
-name: ROSAP
-version: 0.1.16
+name: ROSAP HA
+version: 0.1.17
 slug: rosap
 description: Application Manager for Home Assistant
 url: https://github.com/zbynekrosa/rosap
@@ -12,7 +12,7 @@ init: false
 ingress: true
 ingress_port: 8099
 panel_admin: true
-panel_title: ROSAP
+panel_title: ROSAP HA
 panel_icon: mdi:application-cog
 ports:
   8449/tcp: null

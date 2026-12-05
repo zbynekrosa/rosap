@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.16"
+VERSION = "0.1.17"
 import overview
 import mail_inventory
 import private_sources
@@ -469,7 +469,21 @@ def make_handler(
 
                 if token and not self.is_standalone() and view in ('prehled','lokality_a_servery','aplikace','nastaveni'):
                     start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
-                    content = content[:start] + mail_inventory.identity_panel(view) + (overview.render() if view == "prehled" else "") + content[start:]
+                    content = content[:start] + mail_inventory.identity_panel(view) + (overview.server_summary(local_server, VERSION) + overview.render() if view == "prehled" else "") + content[start:]
+
+                # One page title above all panels, including application subnavigation.
+                if view:
+                    import re
+                    start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
+                    end = content.index('</main>', start)
+                    body = content[start:end]
+                    body = re.sub(r'<header class="rosap-view-header">.*?</header>', '', body, count=1, flags=re.S)
+                    if view == 'lokality_a_servery':
+                        body = re.sub(r'(<section class="rosap-view"[^>]*>)<h2>.*?</h2>', r'\1', body, count=1, flags=re.S)
+                    if view == 'prehled' and token and not self.is_standalone():
+                        body = body.replace('<p class="rosap-empty">Zobrazení zatím neobsahuje žádné karty.</p>', '')
+                    title = escape(str(manager.read(view)['data']['title']))
+                    content = content[:start] + '<header class="rosap-page-heading"><h2>'+title+'</h2></header>' + body + content[end:]
 
                 if token:
 
@@ -568,7 +582,7 @@ def make_handler(
                     + ('<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/icon-192.png">' if self.is_standalone() else '') +
                     '<link rel="stylesheet" href="assets/layout.css?v=0.1.10.1">'
                     '<link rel="stylesheet" '
-                    'href="assets/styl.css?v=0.1.16-monitor">'
+                    'href="assets/styl.css?v=0.1.17">'
                     '<link rel="stylesheet" '
                     'href="assets/evidence.css?v=0.1.10.1">'
                     + (
@@ -584,13 +598,13 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/overview.js?v=0.1.16-monitor" defer></script>'
-                    + '<script src="assets/startup_check.js?v=0.1.16" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.17" defer></script>'
+                    + '<script src="assets/startup_check.js?v=0.1.17" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.16-monitor" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.17" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
-                    + '<script src="assets/navigace.js?v=0.1.16-monitor" '
+                    + '<script src="assets/navigace.js?v=0.1.17" '
                     'defer></script>'
                     + '<script src="assets/admins.js" defer></script>'
                     + ('<button type="button" data-rosap-logout>Odhlásit</button><script src="assets/pwa.js" defer></script>' if self.is_standalone() else '')

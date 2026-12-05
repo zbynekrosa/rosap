@@ -58,3 +58,12 @@ class Tickets:
 
 def render():
     return '''<section class="rosap-overview" data-overview><details class="rosap-local-banner"><summary>Vytížení a disky místního HA</summary><p>CPU a RAM: jednotlivé kontejnery, nikoli celý hostitel. Disk: systémové úložiště HA.</p><button type="button" data-ov="resources">Obnovit údaje</button><div data-ov-res role="status">Rozbalte a načtěte údaje.</div></details><details class="rosap-local-banner" data-ov-backups><summary>Zálohy Home Assistantu</summary><div class="ri-actions"><button type="button" data-ov="backups">Obnovit seznam</button><label>Umístění <select data-ov-filter><option value="all">Všechna</option><option value="local">Místní</option><option value="other">Ostatní</option></select></label><details><summary>Sloupce</summary><div data-ov-cols></div></details></div><p data-ov-msg role="status">Dosud nenačteno.</p><div class="mi-table-wrap"><table><thead data-ov-head></thead><tbody data-ov-rows></tbody></table></div><p>Stažení pouze místní kopie. Nabu Casa a síťové kopie: použijte správu záloh HA. Žádné mazání ani obnova.</p></details></section>'''
+
+
+def server_summary(local, version):
+    from html import escape
+    snap = getattr(local, 'cached', None) or {}
+    def d(key): return snap.get(key, {}).get('data', {})
+    host, system, core, os_info, supervisor = (d(k) for k in ('host','system','core','os','supervisor'))
+    rows = [('Hostitel',host.get('hostname') or system.get('hostname')), ('Platforma',host.get('operating_system') or system.get('operating_system')), ('Hardware',core.get('machine') or system.get('machine')), ('Architektura',core.get('arch') or system.get('arch')), ('Home Assistant Core',core.get('version') or system.get('homeassistant')), ('Home Assistant OS',os_info.get('version') or system.get('hassos')), ('Supervisor',supervisor.get('version') or system.get('supervisor')), ('ROSAP HA',version)]
+    return '<section class="rosap-server-summary"><h3>Místní server</h3><div class="rosap-summary-grid">'+''.join('<div><small>'+escape(k)+'</small><strong>'+escape(str(v if v is not None and v != '' else 'Neověřeno'))+'</strong></div>' for k,v in rows)+'</div><small>Údaje z místní diagnostiky Supervisoru. Pokud nejsou načtené, obnovte stránku.</small></section>'

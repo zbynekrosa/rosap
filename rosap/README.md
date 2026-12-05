@@ -1,3 +1,6 @@
+## 0.1.17 – sjednocení rozhraní
+- ROSAP HA v levém panelu; jednotný nadpis stránky, společné barvy a zavřené rolovátko identity. Přehled obsahuje souhrn místního serveru z existující diagnostiky. Bez změny oprávnění nebo operací se zálohami.
+
 # ROSAP
 
 Version 0.1.14

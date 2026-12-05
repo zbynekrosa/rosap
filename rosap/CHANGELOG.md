@@ -1,3 +1,6 @@
+## 0.1.17 – sjednocení rozhraní
+- ROSAP HA v levém panelu; jednotný nadpis stránky, společné barvy a zavřené rolovátko identity. Přehled obsahuje souhrn místního serveru z existující diagnostiky. Bez změny oprávnění nebo operací se zálohami.
+
 ## Doplnění 0.1.16 – Přehled a zálohy
 - Identita je první panel Přehledu. Všechny bannery při vstupu do záložky a návratu přes historii jsou sbalené; při chybě identity se nabídne ruční nastavení bez automatického otevření.
 - Přehled čte systémový disk Supervisor /host/info a samostatné statistiky Core a Supervisoru (nejde o celkovou CPU/RAM zátěž hostitele). Nedostupné hodnoty nejsou odhadovány.
