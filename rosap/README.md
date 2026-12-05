@@ -72,3 +72,7 @@ Kontrola nabídky konfiguračních flow IMAP/SMTP přes místní Core API a poč
 
 ### 0.1.21 – kompaktní vzhled
 - Jemnější fialové rámečky, menší navigace, nadpisy, mezery a tabulky; mobilní ovládání zachováno. Beze změn importu, oprávnění a chování bannerů. Grafické ověření na HA dosud neprovedeno.
+
+
+## 0.1.24 – sjednocení poštovních účtů
+Čtyři bannery (web, připravenost, export, import) a společná místní tabulka. Výběr více účtů pro soubor. Web zatím pouze úplná evidence bez hesel; šifrovaná distribuce webem čeká na aktualizaci webu. Import lokálního šifrovaného souboru včetně SMTP příjemců zachován. Cíl určuje místní HA.

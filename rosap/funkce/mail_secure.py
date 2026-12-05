@@ -92,12 +92,15 @@ def save_receipt(k,v):
 
 def collect(identity, selection):
     loc=local(identity); out=[]; seen=set(); receipts=read_receipts()
-    if selection!='all' and (not isinstance(selection,str) or not mi.EMAIL.fullmatch(selection)): raise ValueError('Vyberte účet nebo všechny účty.')
+    if selection!='all':
+        if isinstance(selection,str): selection=[selection]
+        if not isinstance(selection,list) or not 1<=len(selection)<=200 or any(not isinstance(a,str) or not mi.EMAIL.fullmatch(a) for a in selection): raise ValueError('Vyberte účty nebo všechny účty.')
+        selection={a.casefold() for a in selection}
     for e in entries():
         dom=e.get('domain'); d=e.get('data',{})
         if dom not in FIELDS or e.get('disabled_by') is not None: continue
         a=address(dom,d)
-        if selection!='all' and (not isinstance(a,str) or a.casefold()!=selection.casefold()): continue
+        if selection!='all' and (not isinstance(a,str) or a.casefold() not in selection): continue
         if not isinstance(d,dict) or set(d)-FIELDS[dom] or e.get('version')!=1 or e.get('minor_version',1)!=1: raise ValueError('Účet používá nepodporované schéma HA; export zastaven.')
         data=dict(d); opts=e.get('options') or {}
         if dom=='smtp': data['options']=opts
