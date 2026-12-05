@@ -1,3 +1,79 @@
+## 0.1.11 – startup readiness
+
+- Local startup diagnostics and administrator-only location editor (manual / YAML / JSON).
+- Preserve existing local identity; no automatic installation or HA restart.
+
+## 0.1.11
+- Soukromá HTTPS úložiště v Aplikace a projekty; ruční a YAML/JSON konfigurace, lokální klíče, ruční stažení s SHA-256. Bez automatické instalace.
+
+## 0.1.10.4
+- Volitelné mapování vlastního portu přes Supervisor, diagnostika bez zvýšení oprávnění.
+- Zachování původních voleb pro kompatibilitu.
+
+## 0.1.10.1 TEST
+
+- Schvalene logo ROSAP HA, hlavicka, prihlaseni a PWA ikony.
+- Beze zmen autentizace, konfigurace a monitoringu.
+
+## 0.1.9.4 TEST
+
+- Copy complete funkce directory into image; verify renderer import at startup.
+- Fall back to valid shared/default view when local YAML is invalid.
+- Show configuration warning and return HTTP error page instead of dropping request.
+
+## 0.1.9.3 TEST
+- Společný vykreslovač karet, YAML/JSON editor všech hlavních záložek.
+- Evidence a ovládací prvky nastavení jako konfigurovatelné karty; přehled zůstává prázdný.
+- Síťové měření a autorizace beze změny.
+
+## 0.1.9.2
+- Serverové karty řízené YAML, kompaktní tabulka, převod YAML/JSON v editoru.
+- Zachován monitoring a evidence.
+
+## 0.1.9.1
+- Okamžité měření po uložení evidence, automatická aktualizace výsledků a odstranění nefunkčních sekcí ze serverů.
+
+## 0.1.9 TEST
+- Místní evidence vzdálených serverů, ruční zadání/YAML, HTTP monitoring. Vyhledávání a autorizace zatím neimplementovány.
+
+## 0.1.8.6
+- Read-only Tailscale reachability analytics in Servers.
+
+## 0.1.8.5
+
+- Separate platform, server and project UI scopes.
+- Move server and project domain cards without changing stored YAML or order IDs.
+- Add nested server placeholders; no networking or authorization changes.
+- Leave overview unchanged.
+
+## 0.1.8.4
+
+- Centralize layout editing under Nastavení ROSAP only.
+- Preserve all available layout groups and existing local ordering.
+- Leave YAML editing and server identity unchanged.
+
+## 0.1.8.3
+
+- One collapsible local server group, titled by location.
+- Independent collapsed identity, system information, applications, integrations and diagnostics sections.
+- No networking or authorization changes.
+
+## 0.1.8.2
+
+- Collapsible installation identity and current server panels, open by default.
+
+## 0.1.8.1
+
+- Display installation identity before local server information.
+- Show location and prefix first.
+
+## 0.1.8
+
+- Persistent installation identity activated.
+- Local location options and idempotent local registry entry.
+- Admin-only identity display.
+- No remote permissions, ports or synchronization enabled.
+
 ## 0.1.7
 
 - Automatic local server information.
@@ -64,3 +140,13 @@
 - Home Assistant App Store metadata.
 - Administrator-only Ingress.
 - Independent application container.
+
+## 0.1.10
+- Nová konfigurovatelná záložka Správci: místní samostatné účty, vytváření, změna hesla a odstranění výhradně přes autorizovaný HA Ingress.
+- Volitelný samostatný HTTPS přístup na 8449 (výchozí vypnuto, port nezveřejněn). Vyžaduje certifikát /ssl/fullchain.pem a /ssl/privkey.pem pro odpovídající DNS název.
+- PWA manifest, ikony a service worker bez ukládání soukromých dat do offline cache. Vlastní přihlášení, omezení pokusů, scrypt a odvolatelné časově omezené relace.
+- Účty nejsou synchronizovány a nemění administrátory HA; samostatný účet má plný přístup správce ROSAP. Testovací a ostré instance zůstávají oddělené.
+- Lokální HTTP a HTTPS testy prošly; reálné nasazení na HA a instalace PWA dosud neověřeny.
+
+## 0.1.10.2
+- Místní YAML konfigurace samostatného HTTPS přístupu a diagnostika certifikátů. Interní port 8449; mapování spravuje HA.

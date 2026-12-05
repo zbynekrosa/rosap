@@ -41,6 +41,8 @@ class UIRenderer:
 
     def render_card(self, card, runtime=None):
 
+        if card.get("type") in ("server_table", "server_controls", "local_details"):
+            return ""
         if not card.get("visible", True):
             return ""
 
@@ -69,6 +71,58 @@ class UIRenderer:
             f'</article>'
         )
 
+    def render_configured_card(self, card, data, runtime=None, device="desktop", perspective=None, body=None):
+        if not card.get("visible", True):
+            return ""
+        kind = card["type"]
+        if body is None:
+            if kind == "application_registry":
+                body = self.evidence_ui.render(perspective, device) if self.evidence_ui else "<p>Evidence není dostupná.</p>"
+            elif kind == "settings_links":
+                children = next(e["children"] for e in self.menu_config()["items"] if e["id"] == "nastaveni")
+                body = '<div class="rosap-settings-links">' + ''.join(
+                    f'<a class="rosap-subtab" href="?view={text(child)}&amp;device={text(device)}">{text(self.manager.read(child)["data"]["title"])}</a>' for child in children
+                ) + '</div>'
+            elif kind == "standalone_status":
+                body = "<!--ROSAP_STANDALONE_STATUS-->"
+            elif kind == "admin_accounts":
+                body = "<!--ROSAP_ADMIN_ACCOUNTS-->"
+            elif kind == "layout_controls":
+                body = '<!--ROSAP_LAYOUT_CONTROLS-->'
+            elif kind in ("server_table", "server_controls", "local_details"):
+                return ""
+            else:
+                body = '<p>' + text((runtime or {}).get(card["id"], "Zatím nenakonfigurováno")) + '</p>'
+        title = text(card["title"])
+        span = card.get("columns", data["layout"]["columns"])
+        color = text(card.get("color", "#315a60"))
+        extra_class = " rosap-order-placeholder" if kind == "layout_controls" else ""
+        attrs = f'class="rosap-card{extra_class}" data-card="{text(card["id"])}" style="grid-column:span {span};--card-color:{color}"'
+        if card.get("collapsible", False):
+            opened = '' if card.get("collapsed", False) else ' open'
+            return f'<details {attrs}{opened}><summary>{title}</summary>{body}</details>'
+        return f'<section {attrs}><h3>{title}</h3>{body}</section>'
+
+    def domain_cards(self, scope, device="desktop", runtime=None):
+        data = self.manager.read("domeny_a_webove_adresy")["data"]
+        ids = {
+            "server": {"adresy_serveru", "https_certifikaty", "dns_smerovani", "dostupnost"},
+            "project": {"adresy_projektu"},
+        }
+        cards = self.ordered("rosap.view.domeny_a_webove_adresy.cards", data["cards"], device)
+        return "".join(self.render_card(c, runtime) for c in cards if c["id"] in ids[scope])
+
+    def server_sections(self, device):
+        network = self.domain_cards("server", device)
+        sections = [("Síť a webové adresy", network),
+                    ("Vývojové prostředí", ""), ("Repozitáře", ""),
+                    ("Propojení a synchronizace", ""),
+                    ("Zabezpečení a oprávnění", ""), ("Zálohování", "")]
+        return "".join(
+            f'<details><summary>{text(title)}</summary>'
+            + (f'<div class="rosap-grid" style="--columns:2;--spacing:12px">{body}</div>' if body else '<p>Zatím neimplementováno.</p>')
+            + '</details>' for title, body in sections)
+
     def render_view(
         self, view, runtime=None,
         device="desktop", perspective=None
@@ -85,33 +139,9 @@ class UIRenderer:
         columns = data["layout"]["columns"]
         spacing = data["layout"]["spacing"]
 
-        if (
-            view in ("aplikace", "projekty")
-            and self.evidence_ui is not None
-        ):
-            content = self.evidence_ui.render(
-                perspective, device
-            )
-
-            return (
-                f'<section class="rosap-view" '
-                f'data-view="{text(view)}">'
-                '<header class="rosap-view-header">'
-                '<h2>Aplikace a projekty</h2>'
-                '</header>'
-                f'{content}'
-                '</section>'
-            )
-
-        ordered_cards = self.ordered(
-            "rosap.view." + view + ".cards",
-            data["cards"],
-            device,
-        )
-
         cards = "".join(
-            self.render_card(card, runtime)
-            for card in ordered_cards
+            self.render_configured_card(card, data, runtime, device, perspective)
+            for card in data["cards"]
         )
 
         if not cards:
@@ -194,7 +224,7 @@ class UIRenderer:
             if type(data["columns"]) is not int:
                 raise ConfigError("Neplatny pocet sloupcu.")
 
-            if not 1 <= data["columns"] <= 4:
+            if not 1 <= data["columns"] <= 5:
                 raise ConfigError("Neplatny pocet sloupcu.")
 
             if data["shape"] not in ("tabs", "square"):
@@ -230,8 +260,8 @@ class UIRenderer:
         if not isinstance(entries, list):
             raise ConfigError("Neplatne polozky menu.")
 
-        if len(entries) != 4:
-            raise ConfigError("Ocekavany ctyri zalozky.")
+        if len(entries) != 5:
+            raise ConfigError("Ocekavano pet zalozek.")
 
         seen = set()
 
@@ -373,14 +403,14 @@ class UIRenderer:
                 f'href="?view={ident}&amp;device={device}"'
                 f'{current}>'
                 f'{icon}'
-                f'<span>{text(entry["title"])}</span>'
+                f'<span>{text(self.manager.read(ident)["data"].get("navigation_title", entry["title"]))}</span>'
                 '</a>'
             )
 
             if (
                 selected
                 and children
-                and ident != "aplikace"
+                and ident != "aplikace" and active != "nastaveni"
             ):
 
                 subnav_group = 'rosap.navigation.' + ident

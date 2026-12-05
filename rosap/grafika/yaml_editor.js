@@ -73,6 +73,7 @@
                 || !confirmation || !dirty();
             cancel.disabled = busy || !token;
             unlock.disabled = busy;
+            for (const b of panel.querySelectorAll('[data-action="to-json"], [data-action="to-yaml"]')) b.disabled = !enabled;
 
             state.textContent = expired
                 ? "Relace vypršela"
@@ -227,6 +228,16 @@
             }
         );
 
+        for (const format of ['json','yaml']) {
+            panel.querySelector('[data-action="to-'+format+'"]').addEventListener('click', async () => {
+                if (busy || !token || expired) return;
+                if (!window.confirm('Převod formátu odstraní komentáře. Pokračovat?')) return;
+                busy=true; controls();
+                try { area.value=(await request('convert',{text:area.value,format})).text; confirmation=''; show('Formát převeden. Zkontrolujte a uložte.'); }
+                catch(e){show(e.message);}
+                finally{busy=false;controls();}
+            });
+        }
         area.addEventListener("input", () => {
 
             confirmation = "";
@@ -256,7 +267,7 @@
                             result.confirmation;
 
                         show(
-                            "YAML je platný. "
+                            "Konfigurace je platná. "
                             + "Můžete uložit změny."
                         );
                     }
@@ -281,7 +292,7 @@
                     !dirty()) return;
 
                 if (!window.confirm(
-                    "Uložit YAML pouze na tomto serveru? "
+                    "Uložit konfiguraci pouze na tomto serveru? "
                     + "Původní konfigurace bude zálohována."
                 )) return;
 

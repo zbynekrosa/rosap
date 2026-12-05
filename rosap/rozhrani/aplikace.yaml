@@ -1,11 +1,12 @@
 schema_version: 1
-
 id: aplikace
-title: "Aplikace"
-icon: "mdi:application"
-
+title: Aplikace a projekty
+icon: mdi:application
 layout:
-  columns: 2
+  columns: 1
   spacing: 12
-
-cards: []
+cards:
+- id: evidence
+  type: application_registry
+  title: Evidence aplikací a projektů
+  collapsible: false

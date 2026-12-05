@@ -16,31 +16,6 @@ cards:
   title: Webové adresy platformy
   icon: mdi:application
   visible: true
-- id: adresy_projektu
-  type: info
-  title: Webové adresy projektů
-  icon: mdi:layers
-  visible: true
-- id: adresy_serveru
-  type: info
-  title: Adresy jednotlivých serverů
-  icon: mdi:server
-  visible: true
-- id: https_certifikaty
-  type: status
-  title: HTTPS a certifikáty
-  icon: mdi:certificate
-  visible: true
-- id: dns_smerovani
-  type: status
-  title: DNS a směrování
-  icon: mdi:dns
-  visible: true
-- id: dostupnost
-  type: status
-  title: Dostupnost webových adres
-  icon: mdi:check-network
-  visible: true
 - id: failover
   type: status
   title: Přepínání při výpadku

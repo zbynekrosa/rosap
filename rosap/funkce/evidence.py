@@ -460,6 +460,25 @@ class UnifiedRegistry:
 
         return ident
 
+    def ensure_local_server(self, installation_id, name, technical_key):
+        """Idempotent local entry; never grants remote authorization."""
+        ident = valid_id(installation_id)
+        name = valid_name(name)
+        key = valid_key(technical_key)
+        self.prepare()
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT * FROM servers WHERE id = ? OR technical_key = ?", (ident, key)).fetchall()
+            if rows:
+                if len(rows) != 1 or rows[0]["id"] != ident or rows[0]["technical_key"] != key or rows[0]["environment"] != "ha_os":
+                    raise EvidenceError("Konflikt identity serveru.")
+                if rows[0]["authorization"] not in ("pending", "local"):
+                    raise EvidenceError("Konflikt autorizace serveru.")
+                db.execute("UPDATE servers SET name = ?, authorization = 'local' WHERE id = ?", (name, ident))
+            else:
+                db.execute("INSERT INTO servers (id, technical_key, name, environment, authorization, created_at) VALUES (?, ?, ?, 'ha_os', 'local', ?)", (ident, key, name, now()))
+        return ident
+
     def assign_server(self, item_id, server_id):
 
         item_id = valid_id(item_id)

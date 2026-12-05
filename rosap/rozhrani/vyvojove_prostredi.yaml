@@ -1,11 +1,8 @@
 schema_version: 1
-
 id: vyvojove_prostredi
-title: "Vývojové prostředí"
-icon: "mdi:folder"
-
+title: Pravidla vývojového prostředí
+icon: mdi:folder
 layout:
   columns: 2
   spacing: 12
-
 cards: []

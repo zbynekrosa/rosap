@@ -1,7 +1,7 @@
 schema_version: 3
 layout:
   desktop:
-    columns: 4
+    columns: 5
     shape: tabs
     default_view: prehled
   mobile:
@@ -29,6 +29,7 @@ items:
   title: Nastavení ROSAP
   icon: settings
   children:
+  - samostatna_aplikace
   - domeny_a_webove_adresy
   - repozitare
   - vyvojove_prostredi
@@ -36,3 +37,7 @@ items:
   - zabezpeceni
   - zalohovani
   - diagnostika
+- id: spravci
+  title: Správci
+  icon: settings
+  children: []

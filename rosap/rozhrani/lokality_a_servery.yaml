@@ -1,11 +1,33 @@
 schema_version: 1
-
 id: lokality_a_servery
-title: "Lokality a servery"
-icon: "mdi:server"
-
+title: Lokality a servery
+icon: mdi:server
 layout:
-  columns: 2
-  spacing: 12
-
-cards: []
+  columns: 1
+  spacing: 8
+cards:
+- id: servery
+  type: server_table
+  title: Dostupnost serverů
+  visible: true
+  collapsible: true
+  options:
+    show_ip: true
+    show_status: true
+    show_latency: true
+    show_network_type: true
+    show_rosap_status: true
+    show_last_check: true
+  collapsed: false
+- id: evidence
+  type: server_controls
+  title: Přidat server / spravovat evidenci
+  visible: true
+  collapsible: true
+  collapsed: true
+- id: mistni
+  type: local_details
+  title: Údaje místního serveru
+  visible: true
+  collapsible: true
+  collapsed: true

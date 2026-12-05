@@ -1,11 +1,17 @@
 schema_version: 1
-
 id: nastaveni
-title: "Nastavení"
-icon: "mdi:cog"
-
+title: Nastavení ROSAP
+icon: mdi:cog
 layout:
-  columns: 2
+  columns: 1
   spacing: 12
-
-cards: []
+cards:
+- id: sekce
+  type: settings_links
+  title: Nastavení platformy
+  collapsible: false
+- id: usporadani
+  type: layout_controls
+  title: Uspořádání navigace
+  collapsible: true
+  collapsed: true

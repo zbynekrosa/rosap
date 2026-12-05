@@ -33,7 +33,7 @@ body {
 .rosap-brand {
     display: flex;
     align-items: center;
-    background: var(--rosap-primary);
+    background: #000;
     color: white;
     padding: 8px 14px;
     border-radius: 8px;
@@ -43,8 +43,8 @@ body {
 }
 
 .rosap-brand img {
-    max-width: 100px;
-    max-height: 44px;
+    max-width: 150px;
+    max-height: 75px;
     object-fit: contain;
 }
 
@@ -343,3 +343,20 @@ a.rosap-brand:focus-visible {
 .rosap-local-row strong {
     overflow-wrap: anywhere;
 }
+
+.rosap-local-banner > summary { font-size: 1.15rem; font-weight: 700; }
+
+.rosap-server-group > summary { font-size: 1.15rem; overflow-wrap: anywhere; }
+.rosap-server-group > details > summary { font-size: 1rem; }
+
+.rosap-table-scroll { overflow-x:auto; }
+.rosap-server-table { width:100%; border-collapse:collapse; text-align:left; }
+.rosap-server-table th,.rosap-server-table td { padding:8px; border-bottom:1px solid #8885; }
+.rosap-server-grid .rosap-card { min-width:0; margin:0; }
+.rosap-server-grid summary { cursor:pointer; font-weight:bold; }
+@media (max-width: 700px) { .rosap-server-grid > .rosap-card { grid-column:1 / -1 !important; } }
+
+.rosap-grid > .rosap-card {min-width:0;margin:0;}
+.rosap-grid > details > summary {cursor:pointer;font-weight:bold;}
+.rosap-settings-links {display:flex;flex-wrap:wrap;gap:8px;}
+@media (max-width:700px){.rosap-grid > .rosap-card {grid-column:1 / -1 !important;}}

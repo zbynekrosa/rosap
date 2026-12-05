@@ -10,7 +10,7 @@ import re
 import os
 import yaml
 
-from yaml_manager import StrictLoader
+from yaml_manager import StrictLoader, VIEWS
 
 
 DEVICES = ("common", "desktop", "mobile")
@@ -533,6 +533,14 @@ class LayoutCatalog:
         self.registry = registry
 
     def groups(self, view):
+        if view == "nastaveni":
+            groups = {}
+            for source in ["nastaveni"] + sorted(VIEWS - {"nastaveni"}):
+                groups.update(self._groups_for_view(source))
+            return groups
+        return self._groups_for_view(view)
+
+    def _groups_for_view(self, view):
 
         groups = {}
 
@@ -594,18 +602,7 @@ class LayoutCatalog:
                 ],
             )
 
-        if view not in ("aplikace", "projekty"):
-
-            config = self.manager.read(view)["data"]
-
-            add(
-                "rosap.view." + view + ".cards",
-                "Karty – " + config["title"],
-                [
-                    (card["id"], card["title"])
-                    for card in config["cards"]
-                ],
-            )
+        # Card order is exclusively defined by the view YAML.
 
         if view in ("aplikace", "projekty"):
 

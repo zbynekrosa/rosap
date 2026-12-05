@@ -47,7 +47,7 @@ class YamlEditor:
             f'data-view="{html(view)}">'
 
             '<summary>'
-            '<span>Konfigurace YAML</span>'
+            '<span>Konfigurace YAML / JSON</span>'
             '<span class="rosap-editor-state">'
             'Uzamčeno'
             '</span>'
@@ -60,31 +60,34 @@ class YamlEditor:
             '<p>Aktivní vrstva: '
             f'{html(config["layer"])}</p>'
 
+            + ('<p role="alert">Neplatná konfigurace ve vrstvě: ' + html(", ".join(config["warnings"])) + '. Použita platná náhradní vrstva.</p>' if config.get("warnings") else '') +
             '<p>Vlastní změny se ukládají '
             'pouze do místní konfigurace.</p>'
 
             '<textarea class="rosap-yaml-text" '
             'readonly spellcheck="false" '
-            'aria-label="Konfigurace YAML">'
+            'aria-label="Konfigurace YAML / JSON">'
             f'{html(config["text"])}'
             '</textarea>'
 
             '<label class="rosap-editor-unlock">'
             '<input type="checkbox" '
             'class="rosap-unlock-checkbox">'
-            ' Odemknout editor YAML'
+            ' Odemknout editor'
             '</label>'
 
             '<div class="rosap-editor-actions">'
+            '<button type="button" data-action="to-json" disabled>Do JSON</button>'
+            '<button type="button" data-action="to-yaml" disabled>Do YAML</button>'
 
             '<button type="button" '
             'data-action="copy">'
-            'Kopírovat YAML'
+            'Kopírovat kód'
             '</button>'
 
             '<button type="button" '
             'data-action="validate" disabled>'
-            'Zkontrolovat YAML'
+            'Zkontrolovat kód'
             '</button>'
 
             '<button type="button" '
@@ -125,7 +128,7 @@ class YamlEditor:
         return (
             '<details class="rosap-yaml-editor">'
             '<summary>'
-            '<span>Konfigurace YAML</span>'
+            '<span>Konfigurace YAML / JSON</span>'
             '<span class="rosap-editor-state">'
             'Uzamčeno'
             '</span>'
@@ -138,14 +141,14 @@ class YamlEditor:
 
             '<div class="rosap-editor-actions">'
             '<button type="button" data-rosap-copy-yaml>'
-            'Kopírovat YAML</button>'
+            'Kopírovat kód</button>'
             '<button type="button" disabled>'
             'Odemknout</button>'
             '</div>'
 
             '<textarea class="rosap-yaml-text" '
             'readonly spellcheck="false" '
-            'aria-label="Konfigurace YAML">'
+            'aria-label="Konfigurace YAML / JSON">'
             f'{html(config["text"])}'
             '</textarea>'
 

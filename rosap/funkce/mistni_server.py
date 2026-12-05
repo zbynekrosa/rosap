@@ -165,11 +165,11 @@ class LocalServer:
         if snapshot is None:
 
             return (
-                '<section class="rosap-local-server">'
-                '<h3>Aktuální server</h3>'
+                '<details class="rosap-local-banner">'
+                '<summary>Systémové informace</summary>'
                 '<p>Načítání systémových údajů. '
                 'Obnovte stránku.</p>'
-                '</section>'
+                '</details>'
             )
 
         def h(value):
@@ -245,24 +245,13 @@ class LocalServer:
         )
 
         return (
-            '<section class="rosap-local-server">'
-            '<h3>Aktuální server</h3>'
-            f'<p>{status}</p>'
-            '<details open>'
+            '<details class="rosap-local-banner">'
             '<summary>Systémové informace</summary>'
+            f'<p>{status}</p>'
             f'{fields}'
-            '</details>'
-            '<details>'
-            '<summary>Instalované aplikace</summary>'
-            '<p>Úplný seznam zatím není připojen.</p>'
-            '</details>'
-            '<details>'
-            '<summary>Integrace</summary>'
-            '<p>Načítání integrací zatím není připojeno.</p>'
             '</details>'
             '<details>'
             '<summary>Diagnostika načítání</summary>'
             f'{diagnostics}'
             '</details>'
-            '</section>'
         )

@@ -1,0 +1,21 @@
+schema_version: 1
+id: samostatna_aplikace
+title: Samostatná aplikace
+icon: mdi:web
+layout:
+  columns: 1
+  spacing: 8
+cards:
+  - id: https_status
+    type: standalone_status
+    title: HTTPS a diagnostika
+    collapsible: true
+    collapsed: false
+samostatna_aplikace:
+  enabled: false
+  mapovani_portu: false
+  https:
+    mode: tailscale
+    port: 8449
+    certfile: /ssl/fullchain.pem
+    keyfile: /ssl/privkey.pem

@@ -1,0 +1,13 @@
+schema_version: 1
+id: spravci
+title: Správci
+icon: mdi:account-key
+layout:
+  columns: 1
+  spacing: 8
+cards:
+  - id: accounts
+    type: admin_accounts
+    title: Samostatné účty ROSAP
+    collapsible: true
+    collapsed: false

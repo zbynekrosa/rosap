@@ -1,11 +1,8 @@
 schema_version: 1
-
 id: synchronizace
-title: "Synchronizace"
-icon: "mdi:sync"
-
+title: Pravidla synchronizace
+icon: mdi:sync
 layout:
   columns: 2
   spacing: 12
-
 cards: []

@@ -1,6 +1,6 @@
 # ROSAP
 
-Version 0.1.5
+Version 0.1.8
 
 Application and project manager
 for Home Assistant.
@@ -15,6 +15,4 @@ Features:
 - Unified application and project registry.
 - Ingress authorization diagnostics.
 
-Web-based configuration writes and
-multi-server synchronization are not
-enabled yet.
+Local identity and registry setup: configure location_name and location_prefix in app options. Remote pairing and synchronization remain disabled.

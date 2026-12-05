@@ -14,6 +14,8 @@ LOCK = RLock()
 
 VIEWS = frozenset({
     "prehled",
+    "spravci",
+    "samostatna_aplikace",
     "projekty",
     "aplikace",
     "lokality_a_servery",
@@ -94,10 +96,29 @@ def validate_view(view, text):
         "icon", "layout", "cards"
     }
 
-    if set(data) != allowed:
+    if view == "samostatna_aplikace":
+        allowed.add(view)
+        cfg = data.get(view)
+        if not isinstance(cfg, dict) or not {"enabled", "https"} <= set(cfg) or set(cfg) - {"enabled", "https", "mapovani_portu"} or type(cfg["enabled"]) is not bool:
+            raise ConfigError("Neplatná konfigurace HTTPS.")
+        if type(cfg.get("mapovani_portu", False)) is not bool:
+            raise ConfigError("mapovani_portu musí být true nebo false.")
+        https = cfg["https"]
+        if not isinstance(https, dict) or set(https) - {"port", "certfile", "keyfile", "mode"} or not {"port", "certfile", "keyfile"} <= set(https) or type(https["port"]) is not int or https["port"] != 8449:
+            raise ConfigError("Interní port musí být 8449.")
+        if https.get("mode", "custom") not in ("custom", "tailscale"):
+            raise ConfigError("Režim HTTPS musí být custom nebo tailscale.")
+        for k in ("certfile", "keyfile"):
+            if not isinstance(https[k], str) or not re.fullmatch(r"/ssl/[A-Za-z0-9_.-]+\.pem", https[k]):
+                raise ConfigError("Povolen je soubor PEM v /ssl.")
+
+    if not allowed <= set(data) or set(data) - allowed - {"navigation_title"}:
         raise ConfigError(
             "Chybejici nebo nepovolene parametry."
         )
+
+    if "navigation_title" in data and (not isinstance(data["navigation_title"], str) or not 1 <= len(data["navigation_title"]) <= 120):
+        raise ConfigError("Neplatny nazev navigace.")
 
     if type(data["schema_version"]) is not int:
         raise ConfigError("Neplatna verze schematu.")
@@ -148,6 +169,7 @@ def validate_view(view, text):
         raise ConfigError("Neplatny seznam karet.")
 
     ids = set()
+    special = set()
 
     for card in cards:
         if not isinstance(card, dict):
@@ -158,6 +180,7 @@ def validate_view(view, text):
             "visible", "color"
         }
 
+        allowed_card |= {"collapsible", "collapsed", "columns", "options"}
         if set(card) - allowed_card:
             raise ConfigError("Nepovoleny parametr karty.")
 
@@ -177,7 +200,20 @@ def validate_view(view, text):
 
         ids.add(ident)
 
-        if card["type"] not in ("status", "info"):
+        kind = card["type"]
+        types = {
+            "lokality_a_servery": ("server_table", "server_controls", "local_details"),
+            "aplikace": ("application_registry",),
+            "projekty": ("application_registry",),
+            "nastaveni": ("settings_links", "layout_controls"),
+            "spravci": ("admin_accounts",),
+            "samostatna_aplikace": ("standalone_status",),
+        }.get(view, ())
+        if kind in types:
+            if kind in special:
+                raise ConfigError("Duplicitni typ serverove karty.")
+            special.add(kind)
+        elif kind not in ("status", "info"):
             raise ConfigError("Nepovoleny typ karty.")
 
         if not isinstance(card["title"], str):
@@ -186,6 +222,16 @@ def validate_view(view, text):
         if not 1 <= len(card["title"]) <= 120:
             raise ConfigError("Neplatna delka nadpisu.")
 
+        for flag in ("collapsible", "collapsed"):
+            if flag in card and type(card[flag]) is not bool:
+                raise ConfigError("Neplatna volba sbaleni.")
+        if "columns" in card and (type(card["columns"]) is not int or not 1 <= card["columns"] <= layout["columns"]):
+            raise ConfigError("Neplatny rozsah karty.")
+        if "options" in card:
+            opts = card["options"]
+            allowed_opts = {"show_ip", "show_latency", "show_status", "show_network_type", "show_rosap_status", "show_last_check"} if kind == "server_table" else set()
+            if not isinstance(opts, dict) or set(opts) - allowed_opts or any(type(v) is not bool for v in opts.values()):
+                raise ConfigError("Neplatne volby karty.")
         if "visible" in card:
             if type(card["visible"]) is not bool:
                 raise ConfigError("Neplatna viditelnost.")
@@ -255,30 +301,25 @@ class YamlManager:
         return path
 
     def read(self, view):
+        if view not in VIEWS:
+            raise ConfigError("Nezname zobrazeni.")
         with LOCK:
-            for layer in LAYERS:
-                path = self.path(view, layer)
-
-                if not path.exists():
-                    continue
-
-                if not path.is_file():
-                    raise ConfigError("Neplatny soubor.")
-
-                if path.stat().st_size > MAX_SIZE:
-                    raise ConfigError("Soubor je prilis velky.")
-
-                text = path.read_text(encoding="utf-8")
-
-                return {
-                    "view": view,
-                    "layer": layer,
-                    "text": text,
-                    "revision": digest(text),
-                    "data": validate_view(view, text),
-                }
-
-        raise ConfigError("Konfigurace nebyla nalezena.")
+            warnings = []
+            for layer in (("mistni", "vychozi") if view == "samostatna_aplikace" else LAYERS):
+                try:
+                    path = self.path(view, layer)
+                    if not path.exists():
+                        continue
+                    if not path.is_file() or path.stat().st_size > MAX_SIZE:
+                        raise ConfigError("Neplatny soubor.")
+                    text = path.read_text(encoding="utf-8")
+                    data = validate_view(view, text)
+                    return {"view": view, "layer": layer, "text": text,
+                            "revision": digest(text), "data": data,
+                            "warnings": warnings}
+                except (ConfigError, OSError, UnicodeError, TypeError, RecursionError):
+                    warnings.append(layer)
+            raise ConfigError("Zadna platna konfigurace nebyla nalezena.")
 
     def atomic_write(self, target, text):
         fd, tmp = tempfile.mkstemp(
