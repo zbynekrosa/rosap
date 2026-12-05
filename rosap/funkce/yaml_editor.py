@@ -47,7 +47,7 @@ class YamlEditor:
             f'data-view="{html(view)}">'
 
             '<summary>'
-            '<span>Pokročilá konfigurace rozložení záložky (YAML / JSON)</span>'
+            f'<span>{"Konfigurace YAML / JSON" if view == "nastaveni" else "Pokročilá konfigurace rozložení záložky (YAML / JSON)"}</span>'
             '<span class="rosap-editor-state">'
             'Uzamčeno'
             '</span>'
@@ -128,7 +128,7 @@ class YamlEditor:
         return (
             '<details class="rosap-yaml-editor">'
             '<summary>'
-            '<span>Pokročilá konfigurace rozložení záložky (YAML / JSON)</span>'
+            f'<span>{"Konfigurace YAML / JSON" if view == "nastaveni" else "Pokročilá konfigurace rozložení záložky (YAML / JSON)"}</span>'
             '<span class="rosap-editor-state">'
             'Uzamčeno'
             '</span>'

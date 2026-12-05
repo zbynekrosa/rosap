@@ -1,3 +1,10 @@
+## 0.1.26 – zjednodušení Nastavení ROSAP HA
+- Další nastavení je výchozí zavřený banner s odkazy Domény a webové adresy a Distribuční repozitáře pod sebou.
+- Synchronizace a Diagnostika ROSAP HA jsou vlastní zavřené bannery; diagnostika zobrazuje existující kontrolu oprávnění. Synchronizace nepřidává nový synchronizační mechanismus.
+- Samostatná aplikace a pravidla vývojového prostředí, zabezpečení a zálohování odstraněny z nabídky Nastavení; jejich soubory, přímé adresy, existující konfigurace a provozní funkce zachovány. Editor pořadí nabízí nové bannery. YAML/JSON editor zůstává dole.
+- Starší místní či sdílené YAML s původním bannerem Nastavení platformy se převádí při čtení, bez automatického přepisu souboru. Pošta, ROSAP Web a ROSAP Guest beze změny. Bez restartu Core.
+- Lokální test syntaxe a vykreslení; provozní ověření v HA následuje.
+
 ## 0.1.23 – SMTP příjemci
 
 Šifrovaný export v3 zahrnuje adresu a název SMTP příjemců; import v2 je nadále čitelný, ale bez příjemců. Nový export je nutný pro jejich doplnění. Existující účty se nepřepisují; chybějící příjemci se doplňují standardním HA subentry flow. Existující příjemci se nemění. Entity vytváří HA; názvy entity_id a automatizace se nepřenášejí. Provozní ověření subentry API dosud neprovedeno.

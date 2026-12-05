@@ -82,9 +82,19 @@ class UIRenderer:
                 children = next(e["children"] for e in self.menu_config()["items"] if e["id"] == "nastaveni")
                 if self.layout is not None:
                     children = [c for c in self.layout.resolve("rosap.navigation.nastaveni", ["nastaveni"] + children, device) if c != "nastaveni"]
-                body = '<div class="rosap-settings-links">' + ''.join(
+                children = [c for c in children if c in {"domeny_a_webove_adresy", "repozitare"}]
+                body = '<div class="rosap-settings-links rosap-settings-vertical">' + ''.join(
                     f'<a class="rosap-subtab" href="?view={text(child)}&amp;device={text(device)}">{text(self.manager.read(child)["data"]["title"])}</a>' for child in children
                 ) + '</div>'
+            elif kind in ("settings_sync", "settings_diagnostics"):
+                child = "synchronizace" if kind == "settings_sync" else "diagnostika"
+                cfg = self.manager.read(child)["data"]
+                body = "".join(self.render_configured_card(c, cfg, runtime, device, perspective) for c in self.ordered("rosap.view."+child+".cards", cfg["cards"], device))
+                if kind == "settings_diagnostics":
+                    body += "<!--ROSAP_SETTINGS_DIAGNOSTICS-->"
+                elif not body:
+                    body = "<p>Zatím nenakonfigurováno.</p>"
+                body += f'<div class="rosap-settings-links rosap-settings-vertical"><a class="rosap-subtab" href="?view={child}&amp;device={text(device)}">Otevřít konfiguraci</a></div>'
             elif kind == "standalone_status":
                 body = "<!--ROSAP_STANDALONE_STATUS-->"
             elif kind == "admin_accounts":
@@ -316,6 +326,9 @@ class UIRenderer:
         if seen != VIEWS:
             raise ConfigError("Chybejici zobrazeni.")
 
+        for entry in menu["items"]:
+            if entry["id"] == "nastaveni":
+                entry["children"] = [c for c in entry["children"] if c not in {"samostatna_aplikace", "vyvojove_prostredi", "zabezpeceni", "zalohovani"}]
         return menu
 
     def navigation_icon(self, name):
@@ -429,7 +442,7 @@ class UIRenderer:
 
                     config = self.manager.read(child)
 
-                    title = text(config["data"]["title"])
+                    title = text({"synchronizace":"Synchronizace", "diagnostika":"Diagnostika ROSAP HA"}.get(child, config["data"]["title"]))
 
                     cls = (
                         "rosap-subtab active"

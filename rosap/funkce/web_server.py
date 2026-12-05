@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.25"
+VERSION = "0.1.26"
 import overview
 import mail_inventory
 import mail_secure
@@ -497,7 +497,7 @@ def make_handler(
                         body = re.sub(r'(<section class="rosap-view"[^>]*>)<h2>.*?</h2>', r'\1', body, count=1, flags=re.S)
                     if view == 'prehled' and token and not self.is_standalone():
                         body = body.replace('<p class="rosap-empty">Zobrazení zatím neobsahuje žádné karty.</p>', '')
-                    title = escape('Nastavení ROSAP HA' if view == 'nastaveni' else str(manager.read(view)['data']['title']))
+                    title = escape({'nastaveni':'Nastavení ROSAP HA','synchronizace':'Synchronizace','diagnostika':'Diagnostika ROSAP HA'}.get(view,str(manager.read(view)['data']['title'])))
                     content = content[:start] + '<header class="rosap-page-heading"><h2>'+title+'</h2></header>' + body + content[end:]
 
                 if token:
@@ -532,7 +532,7 @@ def make_handler(
                 content = content.replace('<!--ROSAP_LAYOUT_CONTROLS-->', '<p>Vyžadováno oprávnění správce.</p>')
                 extra = ""
 
-                if view == "diagnostika":
+                if view in ("diagnostika", "nastaveni"):
 
                     identity_state = (
                         "OK" if identity_verified
@@ -558,6 +558,10 @@ def make_handler(
                         + '</p>'
                         '</section>'
                     )
+
+                if view == "nastaveni":
+                    content = content.replace("<!--ROSAP_SETTINGS_DIAGNOSTICS-->", extra)
+                    extra = ""
 
                 if administrator and view is not None and not token:
 
@@ -603,7 +607,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.25-compact">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.26-compact">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -615,7 +619,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.25" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.26" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '

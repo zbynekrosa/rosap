@@ -205,7 +205,7 @@ def validate_view(view, text):
             "lokality_a_servery": ("server_table", "server_controls", "local_details"),
             "aplikace": ("application_registry",),
             "projekty": ("application_registry",),
-            "nastaveni": ("settings_links", "layout_controls"),
+            "nastaveni": ("settings_links", "settings_sync", "settings_diagnostics", "layout_controls"),
             "spravci": ("admin_accounts",),
             "samostatna_aplikace": ("standalone_status",),
         }.get(view, ())
@@ -314,6 +314,19 @@ class YamlManager:
                         raise ConfigError("Neplatny soubor.")
                     text = path.read_text(encoding="utf-8")
                     data = validate_view(view, text)
+                    if view == "nastaveni":
+                        old = next((c for c in data["cards"] if c["type"] == "settings_links" and c["title"] == "Nastavení platformy"), None)
+                        if old is not None:
+                            old.update(title="Další nastavení", collapsible=True, collapsed=True)
+                            at = data["cards"].index(old) + 1
+                            for ident, kind, title in (("synchronizace", "settings_sync", "Synchronizace"), ("diagnostika", "settings_diagnostics", "Diagnostika ROSAP HA")):
+                                if not any(c["type"] == kind for c in data["cards"]):
+                                    used = {c["id"] for c in data["cards"]}
+                                    while ident in used: ident += "_panel"
+                                    data["cards"].insert(at, {"id":ident,"type":kind,"title":title,"collapsible":True,"collapsed":True})
+                                    at += 1
+                            text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+                            data = validate_view(view, text)
                     return {"view": view, "layer": layer, "text": text,
                             "revision": digest(text), "data": data,
                             "warnings": warnings}

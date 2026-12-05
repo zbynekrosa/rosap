@@ -8,8 +8,19 @@ layout:
 cards:
 - id: sekce
   type: settings_links
-  title: Nastavení platformy
-  collapsible: false
+  title: Další nastavení
+  collapsible: true
+  collapsed: true
+- id: synchronizace
+  type: settings_sync
+  title: Synchronizace
+  collapsible: true
+  collapsed: true
+- id: diagnostika
+  type: settings_diagnostics
+  title: Diagnostika ROSAP HA
+  collapsible: true
+  collapsed: true
 - id: usporadani
   type: layout_controls
   title: Uspořádání navigace

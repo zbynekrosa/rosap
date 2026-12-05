@@ -535,7 +535,7 @@ class LayoutCatalog:
     def groups(self, view):
         if view == "nastaveni":
             groups = {}
-            for source in ["nastaveni"] + sorted(VIEWS - {"nastaveni"}):
+            for source in ["nastaveni"] + sorted(VIEWS - {"nastaveni", "samostatna_aplikace", "vyvojove_prostredi", "zabezpeceni", "zalohovani"}):
                 groups.update(self._groups_for_view(source))
             return groups
         return self._groups_for_view(view)
@@ -596,7 +596,7 @@ class LayoutCatalog:
                 [
                     (
                         child,
-                        self.manager.read(child)["data"]["title"],
+                        {"synchronizace":"Synchronizace", "diagnostika":"Diagnostika ROSAP HA"}.get(child, self.manager.read(child)["data"]["title"]),
                     )
                     for child in [ident] + children
                 ],

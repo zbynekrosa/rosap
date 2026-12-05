@@ -477,3 +477,7 @@ body {font-size:13px;line-height:1.45;padding:6px;}
 @media(max-width:700px){.rosap-tab {min-height:44px;font-size:11px;padding:4px 2px;gap:3px;}.rosap-tab svg{width:16px;height:16px;}.rosap-brand img{max-height:30px;}.rosap-main button,.rosap-main select{min-height:34px;}.rosap-main table{font-size:12px;}}
 
 #mail-inventory [hidden]{display:none!important} #mail-inventory .mi-form{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:8px 0} #mail-inventory .mi-form label{display:flex;flex-direction:column;gap:4px;font-size:.92em} #mail-inventory .mi-pick-list{display:flex;flex-wrap:wrap;gap:5px 14px;margin:6px 0} #mail-inventory .mi-pick-list label{display:flex;align-items:center;gap:5px} #mail-inventory .mi-direction>summary{font-size:1em;padding:3px 0} #mail-inventory .mi-direction[open]>summary{margin-bottom:6px} #mail-inventory #mi-pass-wrap{display:inline-flex;gap:6px;align-items:center;margin:5px 0} #mail-inventory input[type=password]{max-width:100%;min-width:0} #mail-inventory .rosap-server-table td,#mail-inventory .rosap-server-table th{padding:5px 7px} #mail-inventory #mi-local-target{font-weight:600} #mail-inventory #mi-export-note:empty,#mail-inventory #ms-export-status:empty{display:none}
+
+/* 0.1.26: další nastavení – jednotlivé odkazy pod sebou. */
+.rosap-settings-links.rosap-settings-vertical {display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:8px;}
+.rosap-settings-vertical a {justify-content:flex-start;text-align:left;width:100%;box-sizing:border-box;}

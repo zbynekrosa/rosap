@@ -1,6 +1,6 @@
 schema_version: 1
 id: diagnostika
-title: Diagnostika ROSAP
+title: Diagnostika ROSAP HA
 icon: mdi:chart-line
 layout:
   columns: 2
