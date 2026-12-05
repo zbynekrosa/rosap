@@ -584,14 +584,13 @@ def make_handler(
                     + ('<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/icon-192.png">' if self.is_standalone() else '') +
                     '<link rel="stylesheet" href="assets/layout.css?v=0.1.10.1">'
                     '<link rel="stylesheet" '
-                    'href="assets/styl.css?v=0.1.18">'
-                    '<link rel="stylesheet" '
                     'href="assets/evidence.css?v=0.1.10.1">'
                     + (
                         '<link rel="stylesheet" '
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.21-compact">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -603,7 +602,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.20" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.21" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '

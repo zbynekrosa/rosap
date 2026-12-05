@@ -437,3 +437,41 @@ a.rosap-brand:focus-visible {
 .rosap-summary-grid small {opacity:.8;}
 
 .mi-direction>summary{cursor:pointer;font-weight:600;font-size:1.1rem;padding:8px 0;} .mi-direction[open]>summary{margin-bottom:12px;}
+
+/* 0.1.21 compact visual refinement; shared across all views. */
+:root { --rosap-panel-border:#9370bd88; --rosap-border:#85858570; --rosap-radius:6px; }
+body {font-size:13px;line-height:1.45;padding:6px;}
+.rosap-shell {padding:8px;border-radius:8px;}
+.rosap-top-header {margin-bottom:6px;}
+.rosap-brand {min-height:36px;padding:4px 10px;font-size:17px;border-radius:6px;}
+.rosap-brand img {max-height:46px;max-width:110px;}
+.rosap-navigation {gap:5px;}
+.rosap-tab,.rosap-subtab,.ri-tabs button,.ri-modes button,.rosap-settings-links a {min-height:32px;padding:5px 9px;border-radius:5px;font-size:12px;gap:5px;}
+.rosap-tab svg {width:17px;height:17px;}
+.rosap-main {padding:8px 2px 2px;}
+.rosap-page-heading,.rosap-view-header {margin-bottom:6px;}
+.rosap-page-heading h2,.rosap-view-header h2 {font-size:16px;font-weight:600;}
+.rosap-main .rosap-card,.rosap-main details.rosap-local-banner,.rosap-main #startup-check,.rosap-main #private-sources,.rosap-main .rosap-order-panel,.rosap-main .rosap-yaml-editor,.rosap-main .rosap-identity,.rosap-main .rosap-mail,.rosap-server-summary {margin:6px 0;padding:8px 10px;border-radius:6px;}
+.rosap-main .rosap-grid>.rosap-card {margin:0;}
+.rosap-main details>summary {font-size:13px;font-weight:600;line-height:1.5;padding:3px 0;margin:0;}
+.rosap-main details[open]>summary {margin-bottom:7px;}
+.rosap-main .rosap-identity>summary {gap:6px;}
+.rosap-identity .ri-edit-label {padding:3px 7px;border-radius:5px;}
+.rosap-main button,.rosap-main select {min-height:30px;font-size:12px;border-radius:5px;}
+.rosap-identity button,.rosap-mail button,.rosap-mail select,.mi-columns summary,#startup-check button,#private-sources button,[data-peer],form[data-rosap-admin] button {padding:5px 8px;}
+.rosap-main input:not([type=checkbox]):not([type=radio]),.rosap-main textarea {font-size:13px;padding:6px 8px;border-radius:5px;}
+.rosap-main table {font-size:12px;line-height:1.4;}
+.rosap-main table th,.rosap-main table td {padding:5px 7px;border-bottom:1px solid #8883;}
+.rosap-main table th {font-weight:600;}
+.rosap-overview,.mi-metrics,.rosap-summary-grid,.ri-fields {gap:6px;margin:6px 0;}
+.mi-metrics div,.rosap-summary-grid>div {padding:7px;gap:3px;border-radius:5px;}
+.mi-metrics strong {font-size:17px;font-weight:600;}
+.ri-head,.ri-actions,.ri-modes,.ri-tabs {gap:6px;}
+.ri-head,.ri-tabs {margin:6px 0;}
+.ri-head h2 {font-size:15px;}
+.rosap-identity label,#startup-check label,#private-sources label,#peer-manual label,form[data-rosap-admin] label {gap:4px;margin:6px 0;}
+.rosap-local-server,.rosap-local-server details,.mi-help,#startup-check details,#ps-editor {padding:8px;margin:6px 0;border-radius:6px;}
+.rosap-local-row {padding:5px 0;gap:5px;}
+#mi-status,#ps-status {padding:6px 8px;margin:6px 0;border-radius:5px;}
+.rosap-main button:focus-visible,.rosap-main select:focus-visible,.rosap-main summary:focus-visible {outline:2px solid var(--rosap-accent);outline-offset:2px;}
+@media(max-width:700px){.rosap-tab {min-height:44px;font-size:11px;padding:4px 2px;gap:3px;}.rosap-tab svg{width:16px;height:16px;}.rosap-brand img{max-height:30px;}.rosap-main button,.rosap-main select{min-height:34px;}.rosap-main table{font-size:12px;}}

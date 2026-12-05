@@ -203,3 +203,12 @@ Ruční přenos evidence přes HTTPS na ROSAP Web 0.1.23, místní klíč, vyči
 
 ### 0.1.20 – kontrola připravenosti (diagnostická etapa)
 Kontrola nabídky konfiguračních flow IMAP/SMTP přes místní Core API a počtu aktivních konfigurací. Čtení není důkaz oprávnění k založení. Import integrací a přenos hesel zatím blokovány. Žádné zápisy do HA, nové systémové oprávnění ani restart.
+
+### 0.1.21 – ověření Config Flow v kontrole připravenosti
+- Místní správce spouští a ukončuje pouze IMAP/SMTP konfigurační formuláře bez zadávání údajů.
+- HTTP 401/403 je odmítnutí oprávnění, nikoli absence integrace.
+- Akce otevře standardní správu integrací HA; žádné pomocné účty nejsou nutné.
+- Šifrovaný export a skutečný automatický import dosud nejsou dostupné.
+
+### 0.1.21 – kompaktní vzhled
+- Jemnější fialové rámečky, menší navigace, nadpisy, mezery a tabulky; mobilní ovládání zachováno. Beze změn importu, oprávnění a chování bannerů. Grafické ověření na HA dosud neprovedeno.
