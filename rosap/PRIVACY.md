@@ -8,3 +8,6 @@ Existing features can process local HA inventory, administrator identities, netw
 Startup diagnostics use local Supervisor and HA Core APIs, and a temporary local write probe. No diagnostic results are sent to ROSAP servers. Location settings are stored locally.
 
 Local startup history stores up to 30 observed version records, timestamps and readiness outcomes in `/data/startup_history.json`. No personal identifiers or remote transmission are required by this history.
+
+## Offline evidence 0.1.15
+Nové mapování konfiguračního adresáře HA pouze pro čtení rozšiřuje přístup aplikace k citlivým lokálním datům. Exportér po výslovném požadavku ověřeného místního HA Ingress správce čte soubor config entries, ale vrací pouze typ, adresu, název, server, port, šifrování a ověření TLS plus identitu lokality a čas. Nevydává hesla, tokeny ani surový obsah souboru, nevytváří trvalou kopii a neodesílá data na web automaticky. JSON stáhne správce ručně; chraňte jej jako osobní údaje. Žádné změny integrací. Přístup do samostatné HTTPS aplikace k této operaci zakázán.

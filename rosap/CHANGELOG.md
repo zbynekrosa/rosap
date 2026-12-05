@@ -1,3 +1,11 @@
+## 0.1.15 – offline evidence poštovních účtů
+
+- Ruční místní přehled a export evidence bez hesel kompatibilní s ROSAP Web 0.1.21.
+- Nový read-only mount HA konfigurace; export pouze přes ověřený HA Ingress správce.
+- Nový banner standardně sbalený, soukromé zdroje rovněž sbalené.
+- Žádný import účtů, přenos hesel ani online synchronizace.
+- Test syntaktický a s umělými záznamy proti skutečnému PHP parseru Web 0.1.21; provozní test neproveden.
+
 ## 0.1.14
 
 - Pilot aktualizace ROSAP Guest 0.1.14 → 0.1.15, pouze konkrétní archiv ověřený SHA-256.

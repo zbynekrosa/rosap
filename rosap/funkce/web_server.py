@@ -35,7 +35,8 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.14"
+VERSION = "0.1.15"
+import mail_inventory
 import private_sources
 import guest_install
 from startup_check import StartupCheck
@@ -283,6 +284,7 @@ def make_handler(
             assets = {
                 "/assets/startup_check.js": (ROOT / "grafika/startup_check.js", "application/javascript; charset=utf-8"),
                 "/assets/admins.js": (ROOT / "grafika/admins.js", "application/javascript; charset=utf-8"),
+                "/assets/mail_inventory.js": (ROOT / "grafika/mail_inventory.js", "application/javascript; charset=utf-8"),
                 "/assets/private_sources.js": (ROOT / "grafika/private_sources.js", "application/javascript; charset=utf-8"),
                 "/assets/peer_monitor.js": (ROOT / "grafika/peer_monitor.js", "application/javascript; charset=utf-8"),
                 "/assets/layout.js": (
@@ -416,7 +418,7 @@ def make_handler(
                     content = content.replace("</main>", startup_check.render() + "</main>", 1)
 
                 if view == "aplikace" and token:
-                    content = content.replace("</main>", private_sources.render() + "</main>", 1)
+                    content = content.replace("</main>", private_sources.render() + (mail_inventory.render() if not self.is_standalone() else "") + "</main>", 1)
 
                 if view == "lokality_a_servery" and administrator:
                     config = manager.read(view)["data"]
@@ -540,6 +542,7 @@ def make_handler(
                     )
                     + '<script src="assets/startup_check.js?v=0.1.14" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.15" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.14" '
@@ -640,7 +643,7 @@ def make_handler(
 
             route = urlsplit(self.path).path
 
-            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check"):
+            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory"):
 
                 self.send_json(
                     {"error": "Nenalezeno."}, 404
@@ -708,6 +711,13 @@ def make_handler(
                         self.send_json({'error':'Pouze správce HA Ingress.'},403); return
                     try: self.send_json(startup_check.execute(data))
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
+                    return
+                if route == '/api/mail-inventory':
+                    if view != 'aplikace' or self.is_standalone() or action != 'read':
+                        self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
+                    try: self.send_json(mail_inventory.snapshot(server_identity))
+                    except ValueError as exc: self.send_json({'error':str(exc)},400)
+                    except Exception: self.send_json({'error':'Načtení evidence selhalo.'},400)
                     return
                 if route == '/api/private-sources':
                     if view != 'aplikace':

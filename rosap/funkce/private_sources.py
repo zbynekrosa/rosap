@@ -153,7 +153,7 @@ def execute(data):
 
 
 def render():
-    return '''<details class="rosap-card" id="private-sources" open><summary>Soukromá úložiště aplikací a integrací</summary>
+    return '''<details class="rosap-card" id="private-sources"><summary>Soukromá úložiště aplikací a integrací</summary>
 <p>HTTPS · ověření a stažení. Klíče zůstávají místně. Pilot aktualizace pouze ROSAP Guest 0.1.15 přes HA Ingress.</p>
 <div id="ps-status" role="status" aria-live="polite" tabindex="-1">Načítám uložené zdroje…</div>
 <div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Název</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="ps-list"></tbody></table></div>
