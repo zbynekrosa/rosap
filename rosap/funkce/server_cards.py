@@ -20,10 +20,10 @@ def table(peers, identity, options):
     stamp = '<p id="peer-stamp">Načítání měření…</p>' if options.get('show_last_check', True) else ''
     return '<div id="peer-live"><div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+stamp+'<button type="button" data-peer="measure">Změřit nyní</button><p id="peer-status" role="status"></p><small>HTTP dostupnost z této instalace, nikoli stav VPN trasy.</small></div>'
 
-def render_servers(data, peers, identity, local, renderer):
+def render_servers(data, peers, identity, local, renderer, device="desktop"):
     result=[]
     cols=data['layout']['columns']
-    for card in data['cards']:
+    for card in renderer.ordered('rosap.view.lokality_a_servery.cards', [c for c in data['cards'] if c['type']!='local_details' and c.get('visible',True)], device):
         if not card.get('visible',True): continue
         kind=card['type']; title=h(card['title'])
         if kind=='server_table': body=table(peers,identity,card.get('options',{}))
@@ -37,5 +37,5 @@ def render_servers(data, peers, identity, local, renderer):
         else:
             result.append(renderer.render_configured_card(card, data))
             continue
-        result.append(renderer.render_configured_card(card, data, body=body))
+        result.append(renderer.render_configured_card(card, data, device=device, body=body))
     return f'<section class="rosap-view" data-view="lokality_a_servery"><h2>{h(data["title"])}</h2><div class="rosap-grid rosap-server-grid" style="--columns:{cols};--spacing:{data["layout"]["spacing"]}px">'+''.join(result)+'</div></section>'

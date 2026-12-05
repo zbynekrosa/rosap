@@ -244,6 +244,28 @@ def apply_row(r):
         done+=1
     return f'Příjemci potvrzeni: {done}; ověřte entity v HA'
 
+def verify_local(r):
+    """Check only the local integration registry, not actual delivery of mail."""
+    try:
+        matches=matching(r)
+        if len(matches)!=1: return 'Místní evidence zatím nepotvrzena'
+        e=matches[0]; eid=e.get('entry_id')
+        if not valid_id(eid): return 'Identita integrace neověřena'
+        result=mr.flow_request('GET','/core/api/config/config_entries/entry',timeout=5)
+        if not isinstance(result,list): return 'Stav načtení HA nedostupný'
+        found=[x for x in result if isinstance(x,dict) and x.get('entry_id')==eid]
+        if len(found)!=1: return 'Stav načtení HA zatím nepotvrzen'
+        state=found[0].get('state')
+        status={'loaded':'Integrace načtena','setup_error':'Chyba načtení integrace','setup_retry':'HA opakuje načtení','not_loaded':'Integrace zatím nenačtena','migration_error':'Chyba migrace','failed_unload':'Chyba uvolnění integrace'}.get(state,'Stav načtení HA neověřen')
+        if r['domain']=='smtp' and r.get('recipients'):
+            have={x['recipient'].casefold() for x in recipients(e)}
+            count=sum(x['recipient'].casefold() in have for x in r['recipients'])
+            status+=f'; příjemci v evidenci: {count}/{len(r["recipients"])}'
+        return status
+    except Exception:
+        return 'Stav načtení HA nedostupný'
+
+
 def execute(identity,action,data):
     if not LOCK.acquire(blocking=False): raise ValueError('Probíhá jiný přenos.')
     try:
@@ -256,5 +278,5 @@ def execute(identity,action,data):
         if action!='secure_apply' or data.get('confirm') is not True or data.get('target')!=loc['id']: raise ValueError('Chybí potvrzení místní lokality.')
         i=data.get('index')
         if type(i) is not int or not 0<=i<len(doc['rows']): raise ValueError('Neplatný výběr.')
-        r=doc['rows'][i]; return {'status':apply_row(r)}
+        r=doc['rows'][i]; status=apply_row(r); return {'status':status,'verification':verify_local(r)}
     finally: LOCK.release()

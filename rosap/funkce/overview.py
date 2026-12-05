@@ -67,3 +67,10 @@ def server_summary(local, version):
     host, system, core, os_info, supervisor = (d(k) for k in ('host','system','core','os','supervisor'))
     rows = [('Hostitel',host.get('hostname') or system.get('hostname')), ('Platforma',host.get('operating_system') or system.get('operating_system')), ('Hardware',core.get('machine') or system.get('machine')), ('Architektura',core.get('arch') or system.get('arch')), ('Home Assistant Core',core.get('version') or system.get('homeassistant')), ('Home Assistant OS',os_info.get('version') or system.get('hassos')), ('Supervisor',supervisor.get('version') or system.get('supervisor')), ('ROSAP HA',version)]
     return '<section class="rosap-server-summary"><h3>Místní server</h3><div class="rosap-summary-grid">'+''.join('<div><small>'+escape(k)+'</small><strong>'+escape(str(v if v is not None and v != '' else 'Neověřeno'))+'</strong></div>' for k,v in rows)+'</div><small>Údaje z místní diagnostiky Supervisoru. Pokud nejsou načtené, obnovte stránku.</small></section>'
+
+
+def panels():
+    html=render()
+    start=html.index('<details')
+    split=html.index('<details class="rosap-local-banner" data-ov-backups>')
+    return {'resources':html[start:split], 'backups':html[split:html.rindex('</section>')]}

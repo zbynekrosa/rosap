@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.24"
+VERSION = "0.1.25"
 import overview
 import mail_inventory
 import mail_secure
@@ -452,27 +452,39 @@ def make_handler(
                     view, runtime, device, perspective
                 )
 
-                if view == "prehled" and token:
+                if view == "prehled" and token and self.is_standalone():
                     content = content.replace("</main>", startup_check.render() + "</main>", 1)
 
                 if view == "aplikace" and token:
                     if not self.is_standalone():
                         start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
                         end = content.index('</main>', start)
-                        content = content[:start] + mail_inventory.tabs(content[start:end] + private_sources.render()) + content[end:]
+                        from panel_order import render_order
+                        apps = render_order(layout,'rosap.application.panels',{'cards':content[start:end], 'private':private_sources.render()},device)
+                        content = content[:start] + mail_inventory.tabs(apps,layout,device) + content[end:]
                     else:
                         content = content.replace("</main>", private_sources.render() + "</main>", 1)
 
                 if view == "lokality_a_servery" and administrator:
                     config = manager.read(view)["data"]
-                    body = render_servers(config, peers, server_identity, local_server, renderer)
+                    body = render_servers(config, peers, server_identity, local_server, renderer, device)
                     start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
                     end = content.index('</main>', start)
                     content = content[:start] + body + content[end:]
 
                 if token and not self.is_standalone() and view in ('prehled','lokality_a_servery','aplikace','nastaveni'):
                     start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
-                    content = content[:start] + mail_inventory.identity_panel(view) + (overview.server_summary(local_server, VERSION) + overview.render() if view == "prehled" else "") + content[start:]
+                    if view == "prehled":
+                        from panel_order import render_order
+                        details = (server_identity.render() if server_identity else '') + local_server.render()
+                        import re
+                        details = re.sub(r'<details(?: class="[^"]*")?>\s*<summary>(.*?)</summary>',r'<section><h4>\1</h4>',details).replace('</details>','</section>')
+                        details = '<details class="rosap-local-banner"><summary>Údaje místního serveru</summary>' + details + '</details>'
+                        items={'identity':mail_inventory.identity_panel(view),'local_details':details,'summary':'<details class="rosap-local-banner"><summary>Místní server</summary>'+overview.server_summary(local_server, VERSION)+'</details>',**overview.panels(),'startup':startup_check.render()}
+                        prefix='<section class="rosap-overview" data-overview>'+render_order(layout,'rosap.overview.panels',items,device)+'</section>'
+                    else:
+                        prefix=mail_inventory.identity_panel(view)
+                    content = content[:start] + prefix + content[start:]
 
                 # One page title above all panels, including application subnavigation.
                 if view:
@@ -485,7 +497,7 @@ def make_handler(
                         body = re.sub(r'(<section class="rosap-view"[^>]*>)<h2>.*?</h2>', r'\1', body, count=1, flags=re.S)
                     if view == 'prehled' and token and not self.is_standalone():
                         body = body.replace('<p class="rosap-empty">Zobrazení zatím neobsahuje žádné karty.</p>', '')
-                    title = escape(str(manager.read(view)['data']['title']))
+                    title = escape('Nastavení ROSAP HA' if view == 'nastaveni' else str(manager.read(view)['data']['title']))
                     content = content[:start] + '<header class="rosap-page-heading"><h2>'+title+'</h2></header>' + body + content[end:]
 
                 if token:
@@ -591,7 +603,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.24-compact">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.25-compact">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -603,7 +615,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.24" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.25" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '

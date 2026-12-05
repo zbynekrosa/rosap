@@ -76,3 +76,11 @@ Kontrola nabídky konfiguračních flow IMAP/SMTP přes místní Core API a poč
 
 ## 0.1.24 – sjednocení poštovních účtů
 Čtyři bannery (web, připravenost, export, import) a společná místní tabulka. Výběr více účtů pro soubor. Web zatím pouze úplná evidence bez hesel; šifrovaná distribuce webem čeká na aktualizaci webu. Import lokálního šifrovaného souboru včetně SMTP příjemců zachován. Cíl určuje místní HA.
+
+
+### 0.1.25 – uspořádání a poštovní evidence
+- Přesun údajů místního serveru do Přehledu; výchozí zavřeno.
+- Stávající editor pořadí rozšířen o karty YAML, Přehled, podzáložky aplikací a poštovní bannery.
+- Místní poštovní účty – export, výběr přímo v tabulce, obnovení po importu.
+- Původ z ověřené historie importu podle ID integrace.
+- Mazání, nahrazení a změna hesel účtů nejsou součástí ROSAP HA. Po importu probíhá kontrola stavu načtení integrace a evidence SMTP příjemců; skutečné doručení ani entity se automaticky netestují. Šifrovaný webový přenos zůstává nedostupný.

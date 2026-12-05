@@ -80,6 +80,8 @@ class UIRenderer:
                 body = self.evidence_ui.render(perspective, device) if self.evidence_ui else "<p>Evidence není dostupná.</p>"
             elif kind == "settings_links":
                 children = next(e["children"] for e in self.menu_config()["items"] if e["id"] == "nastaveni")
+                if self.layout is not None:
+                    children = [c for c in self.layout.resolve("rosap.navigation.nastaveni", ["nastaveni"] + children, device) if c != "nastaveni"]
                 body = '<div class="rosap-settings-links">' + ''.join(
                     f'<a class="rosap-subtab" href="?view={text(child)}&amp;device={text(device)}">{text(self.manager.read(child)["data"]["title"])}</a>' for child in children
                 ) + '</div>'
@@ -141,7 +143,7 @@ class UIRenderer:
 
         cards = "".join(
             self.render_configured_card(card, data, runtime, device, perspective)
-            for card in data["cards"]
+            for card in self.ordered("rosap.view."+view+".cards", [c for c in data["cards"] if c.get("visible",True) and c["type"]!="local_details"], device)
         )
 
         if not cards:
@@ -403,7 +405,7 @@ class UIRenderer:
                 f'href="?view={ident}&amp;device={device}"'
                 f'{current}>'
                 f'{icon}'
-                f'<span>{text(self.manager.read(ident)["data"].get("navigation_title", entry["title"]))}</span>'
+                f'<span>{text("Nastavení ROSAP HA" if ident == "nastaveni" else self.manager.read(ident)["data"].get("navigation_title", entry["title"]))}</span>'
                 '</a>'
             )
 

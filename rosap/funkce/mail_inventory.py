@@ -81,7 +81,7 @@ def snapshot(identity, path=PATH):
     inventory=dict(format=FORMAT,location_id=d['installation_id'],location_name=name,captured_at=datetime.now(timezone.utc).isoformat(timespec='seconds'),accounts=rows)
     if len(json.dumps(inventory,ensure_ascii=False).encode())>490000:
         raise ValueError('Evidence překračuje limit importu webu.')
-    return {'inventory':inventory,'provenance_inventory':with_provenance(inventory),'disabled':disabled}
+    return {'inventory':inventory,'provenance_inventory':with_provenance(inventory, document['data']['entries']),'disabled':disabled}
 
 
 FORMAT_V2 = 'rosap-mail-inventory-v2'
@@ -93,9 +93,20 @@ def location_valid(loc):
             and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',loc['id']) and isinstance(loc['name'],str)
             and 1<=len(loc['name'].encode())<=120 and all(ord(c)>=32 for c in loc['name']))
 
-def with_provenance(inventory):
+def with_provenance(inventory, entries=None):
     loc={'id':inventory['location_id'],'name':inventory['location_name']}
-    return {**inventory,'format':FORMAT_V2,'accounts':[dict(a,source_location=loc,local_location=loc,origin_basis='first_observed') for a in inventory['accounts']]}
+    from mail_secure import read_receipts, key
+    receipts=read_receipts()
+    known={}
+    for e in entries or []:
+        if e.get('domain') not in ('imap','smtp'): continue
+        k=key(e['domain'],e.get('data',{}))
+        known.setdefault(k,[]).append(e.get('entry_id'))
+    def source(a):
+        k=a['type']+':'+a['address'].strip().casefold(); ids=known.get(k,[]); rec=receipts.get(k,{})
+        if len(ids)==1 and ids[0] and rec.get('entry_id')==ids[0] and location_valid(rec.get('source')): return rec['source']
+        return loc
+    return {**inventory,'format':FORMAT_V2,'accounts':[dict(a,source_location=source(a),local_location=loc,origin_basis='first_observed') for a in inventory['accounts']]}
 
 def preview_import(identity, incoming, path=PATH):
     # Read-only comparison. Never create entries or persist untrusted provenance.
@@ -144,12 +155,14 @@ def identity_panel(view):
 <small>Jedna společná identita pro všechny záložky. Po prvním nastavení nelze prefix měnit bez migrace.</small></div><p data-ri="message" role="status"></p></details>'''
 
 
-def tabs(applications):
-    return '<div class="ri-tabs" aria-label="Aplikace a projekty"><button type="button" data-mi-tab="apps" aria-pressed="true">Aplikace</button><button type="button" data-mi-tab="mail" aria-pressed="false">Poštovní účty</button></div><section data-mi-panel="apps">'+applications+'</section><section data-mi-panel="mail" hidden>'+render()+'</section>'
+def tabs(applications, layout=None, device="desktop"):
+    from panel_order import render_order
+    buttons={'apps':'<button type="button" data-mi-tab="apps" aria-pressed="true">Aplikace</button>', 'mail':'<button type="button" data-mi-tab="mail" aria-pressed="false">Poštovní účty</button>'}
+    return '<div class="ri-tabs" aria-label="Aplikace a projekty">'+render_order(layout,'rosap.application.tabs',buttons,device)+'</div><section data-mi-panel="apps">'+applications+'</section><section data-mi-panel="mail" hidden>'+render(layout,device)+'</section>'
 
 
-def render():
-    return '''<section id="mail-inventory"><details class="rosap-mail"><summary>Spojení s ROSAP Web</summary><p id="mi-web-status"></p><label>Přístupový klíč<input id="mi-web-key" type="password" autocomplete="off"></label><button type="button" data-mail="web-key">Uložit klíč</button><button type="button" data-mail="web-forget">Odebrat klíč</button></details><details class="rosap-mail mi-direction"><summary>Kontrola připravenosti místního HA</summary><button type="button" class="ri-primary" data-mail="readiness">Prověřit připravenost</button><p id="mi-ready-status" role="status">Dosud neověřeno.</p><table class="rosap-server-table"><thead><tr><th>Kontrola</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="mi-ready-rows"></tbody></table></details><details class="rosap-mail mi-direction" id="mi-export"><summary>Export poštovních účtů</summary>
+def render(layout=None,device='desktop'):
+    html = '''<section id="mail-inventory"><details class="rosap-mail"><summary>Spojení s ROSAP Web</summary><p id="mi-web-status"></p><label>Přístupový klíč<input id="mi-web-key" type="password" autocomplete="off"></label><button type="button" data-mail="web-key">Uložit klíč</button><button type="button" data-mail="web-forget">Odebrat klíč</button></details><details class="rosap-mail mi-direction"><summary>Kontrola připravenosti místního HA</summary><button type="button" class="ri-primary" data-mail="readiness">Prověřit připravenost</button><p id="mi-ready-status" role="status">Dosud neověřeno.</p><table class="rosap-server-table"><thead><tr><th>Kontrola</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="mi-ready-rows"></tbody></table></details><details class="rosap-mail mi-direction" id="mi-export"><summary>Export poštovních účtů</summary>
 <div class="mi-form"><label>Rozsah <select id="mi-scope"><option value="all">Všechny účty</option><option value="selected">Vybrané účty</option></select></label><label>Cíl <select id="mi-dest"><option value="file">Soubor</option><option value="web">ROSAP Web</option></select></label><label>Obsah <select id="mi-content"><option value="secure">Včetně hesel – šifrovaný</option><option value="plain">Bez hesel – evidence</option></select></label></div>
 <div id="mi-pick" hidden><button type="button" data-mail="pick-load">Načíst výběr účtů</button><div id="ms-selection" class="mi-pick-list"></div></div>
 <div id="mi-export-secret" class="mi-form"><label>Přenosové heslo (min. 16 znaků)<input id="ms-export-pass" type="password" autocomplete="new-password"></label><label>Potvrzení hesla<input id="ms-confirm-pass" type="password" autocomplete="new-password"></label></div>
@@ -161,3 +174,18 @@ def render():
 <div class="rosap-mail" id="mi-local"><strong>Místní poštovní účty</strong><div class="mi-metrics"><div><small>IMAP</small><strong id="mi-imap">—</strong></div><div><small>SMTP</small><strong id="mi-smtp">—</strong></div><div><small>Poslední načtení</small><strong id="mi-time">—</strong></div></div>
 <div class="ri-actions"><button type="button" class="ri-primary" data-mail="read">Načíst místní účty</button><label>Typ <select id="mi-filter"><option value="all">Všechny</option><option value="imap">IMAP</option><option value="smtp">SMTP</option></select></label><details class="mi-columns"><summary>Sloupce ▾</summary><div id="mi-columns"></div></details></div><p id="mi-status" role="status">Čeká na načtení místní evidence.</p><div class="rosap-table-scroll"><table class="rosap-server-table"><thead id="mi-head"></thead><tbody id="mi-rows"></tbody></table></div>
 <details class="mi-help"><summary>Technické informace a postup exportu</summary><p>Export obsahuje adresy, názvy a technické parametry, nikoli hesla ani obsah pošty. Zakázané integrace nejsou v exportu. SMTP je evidováno podle adresy odesílatele, IMAP podle přihlašovací adresy. Odlišné adresy nemusí označovat stejnou schránku.</p><p>JSON nahrajte do ROSAP_web → Distribuce → Poštovní účty. Neposílejte jej veřejně. JSON s původem je nový formát v2; web 0.1.22 přijímá pouze v1. Původ u místních účtů označuje první evidovaný zdroj, nikoli ověřenou historickou dobu vytvoření.</p></details></div></section>'''
+
+    from panel_order import render_order
+    start=html.index('<details')
+    readiness=html.index('<details class="rosap-mail mi-direction">',start)
+    exp=html.index('<details class="rosap-mail mi-direction" id="mi-export">')
+    imp=html.index('<details class="rosap-mail mi-direction" id="mi-import">')
+    loc=html.index('<div class="rosap-mail" id="mi-local">')
+    export=html[exp:imp].replace('<details class="rosap-mail mi-direction" id="mi-export"><summary>Export poštovních účtů</summary>','<div id="mi-export" class="mi-direction">',1).removesuffix('</details>\n')+'</div>'
+    local=html[loc:].removesuffix('</div></section>')
+    local=local.replace('<div class="rosap-mail" id="mi-local"><strong>Místní poštovní účty</strong>','<details class="rosap-mail" id="mi-local"><summary>Místní poštovní účty – export</summary>',1)
+    local=local.replace('<div id="mi-columns"></div></details></div>','<div id="mi-columns"></div></details><label>Export <select id="mi-export-menu"><option value="none">Vyberte způsob</option><option value="file:plain">Do souboru bez hesel</option><option value="file:secure">Do souboru včetně hesel</option><option value="web:plain">Na ROSAP Web bez hesel</option><option value="web:secure" disabled>Na ROSAP Web včetně hesel – zatím nedostupné</option></select></label></div>'+export,1)
+    local=local.replace('<div class="mi-form"><label>Rozsah','<div class="mi-form" hidden><label>Rozsah',1).replace('<div id="mi-pick" hidden>','<div id="mi-pick" style="display:none" hidden>',1)
+    local=local.replace('<div id="mi-export" class="mi-direction">','<div id="mi-export" class="mi-direction" hidden>',1)
+    items={'web':html[start:readiness], 'readiness':html[readiness:exp], 'import':html[imp:loc], 'local':local+'</details>'}
+    return '<section id="mail-inventory">'+render_order(layout,'rosap.mail.panels',items,device)+'</section>'

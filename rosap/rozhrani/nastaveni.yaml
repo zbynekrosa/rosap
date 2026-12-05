@@ -1,6 +1,6 @@
 schema_version: 1
 id: nastaveni
-title: Nastavení ROSAP
+title: Nastavení ROSAP HA
 icon: mdi:cog
 layout:
   columns: 1
