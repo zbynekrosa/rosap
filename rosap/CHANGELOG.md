@@ -1,3 +1,6 @@
+## 0.1.30 – kompaktní tabulka API
+- Jednořádkový přehled, editace po výběru akce, minimální šířka tabulky a vodorovný posuv na úzkých displejích. Klíče a monitoring beze změny.
+
 ## 0.1.29 – monitoring vzdálených testovacích API
 - Více připojení, místní migrace původního klíče, souhrn v hlavičce, průběžná kontrola jednoho syntetického záznamu. Interval 60–3600 s, nejvýše 20 služeb, jeden požadavek současně.
 - Tři chyby znamenají výpadek; historie až 200 událostí; volitelné oznámení HA při výpadku a obnově.

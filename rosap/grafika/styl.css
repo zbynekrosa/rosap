@@ -481,3 +481,26 @@ body {font-size:13px;line-height:1.45;padding:6px;}
 /* 0.1.26: další nastavení – jednotlivé odkazy pod sebou. */
 .rosap-settings-links.rosap-settings-vertical {display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:8px;}
 .rosap-settings-vertical a {justify-content:flex-start;text-align:left;width:100%;box-sizing:border-box;}
+
+/* API monitor: one compact row; narrow screens scroll horizontally. */
+#remote-api {min-width:0;max-width:100%;}
+#remote-api [hidden] {display:none!important;}
+#remote-api > .rosap-table-scroll {max-width:100%;overflow-x:auto;}
+#remote-api > .rosap-table-scroll > table {table-layout:fixed;width:100%;min-width:1080px;}
+#remote-api > .rosap-table-scroll > table :is(th,td) {white-space:nowrap;overflow-wrap:normal;word-break:normal;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;padding:5px 6px;}
+#remote-api > .rosap-table-scroll th:nth-child(1){width:12%;}
+#remote-api > .rosap-table-scroll th:nth-child(2){width:17%;}
+#remote-api > .rosap-table-scroll th:nth-child(3){width:8%;}
+#remote-api > .rosap-table-scroll th:nth-child(4){width:5%;}
+#remote-api > .rosap-table-scroll th:nth-child(5){width:7%;}
+#remote-api > .rosap-table-scroll th:nth-child(6){width:8%;}
+#remote-api > .rosap-table-scroll th:nth-child(7){width:6%;}
+#remote-api > .rosap-table-scroll th:nth-child(8){width:5%;}
+#remote-api > .rosap-table-scroll th:nth-child(9){width:6%;}
+#remote-api > .rosap-table-scroll th:nth-child(10){width:12%;}
+#remote-api > .rosap-table-scroll th:nth-child(11){width:7%;}
+#remote-api > .rosap-table-scroll th:nth-child(12){width:7%;}
+#remote-api .ra-display {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#remote-api > .rosap-table-scroll input:not([type=checkbox]),#remote-api > .rosap-table-scroll select {width:100%;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;}
+#remote-api > .rosap-table-scroll select {padding:3px;}
+#remote-api [data-ra="history"] td {overflow-wrap:normal;word-break:normal;}
