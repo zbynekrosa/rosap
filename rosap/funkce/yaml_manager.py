@@ -206,6 +206,7 @@ def validate_view(view, text):
             "aplikace": ("application_registry",),
             "projekty": ("application_registry",),
             "nastaveni": ("settings_links", "settings_sync", "settings_diagnostics", "layout_controls"),
+            "synchronizace": ("remote_api",),
             "spravci": ("admin_accounts",),
             "samostatna_aplikace": ("standalone_status",),
         }.get(view, ())
@@ -314,6 +315,9 @@ class YamlManager:
                         raise ConfigError("Neplatny soubor.")
                     text = path.read_text(encoding="utf-8")
                     data = validate_view(view, text)
+                    if view == "synchronizace" and not data["cards"]:
+                        data["cards"] = [{"id":"remote_api", "type":"remote_api", "title":"API TEST", "columns":data["layout"]["columns"]}]
+                        text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
                     if view == "nastaveni":
                         old = next((c for c in data["cards"] if c["type"] == "settings_links" and c["title"] == "Nastavení platformy"), None)
                         if old is not None:

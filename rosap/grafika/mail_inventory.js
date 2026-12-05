@@ -47,7 +47,27 @@ function importMode(){const web=el('mi-import-source').value==='web',secure=!web
 file.addEventListener('change',()=>{el('ms-import-pass').value='';importMode();});el('mi-import-source').onchange=()=>{button('secure','clear').click();clearImport();importMode();};button('mail','clear').addEventListener('click',()=>{button('secure','clear').click();importMode();});button('secure','clear').addEventListener('click',importMode);mode();importMode();read.click();
 }
 
-function remoteBind(){const root=document.getElementById('remote-api');if(!root||root.dataset.bound)return;root.dataset.bound='1';const q=k=>root.querySelector('[data-ra="'+k+'"]');const call=(a,x={})=>api('remote-api','nastaveni',a,x);const report=d=>{q('status').textContent=d.configured?'Nastaveno':'Nenastaveno';q('url').value=d.url||'';};call('status').then(report).catch(e=>q('result').textContent=e.message);q('action').onchange=async()=>{const a=q('action').value;if(!a)return;q('action').disabled=true;try{if(a==='forget'&&!confirm('Odebrat místní testovací připojení?'))return;const d=await call(a,a==='save'?{url:q('url').value,key:q('key').value}:a==='get'?{limit:Number(q('limit').value)}:{});if(a==='save'||a==='forget'){report(await call('status'));q('result').textContent='Nastavení aktualizováno.';}else q('result').textContent='HTTP '+d.http+' | '+d.count+' záznamů | '+d.bytes+' B | '+d.seconds+' s';}catch(e){q('result').textContent=e.message;}finally{q('key').value='';q('action').value='';q('action').disabled=false;}};}
+function remoteBind(){
+ const root=document.getElementById('remote-api');if(!root||root.dataset.bound)return;root.dataset.bound='1';
+ const q=k=>root.querySelector('[data-ra="'+k+'"]');const call=(a,x={})=>api('remote-api',root.dataset.view,a,x);
+ let savedUrl='', configured=false;
+ const report=d=>{configured=Boolean(d.configured);savedUrl=d.url||'';q('url').value=savedUrl;q('limit').value=String(d.limit||10);q('key').placeholder=configured?'Klíč uložen':'Zadejte klíč';q('status').textContent=configured?'Neověřeno':'Nenastaveno';q('http').textContent='—';q('seconds').textContent='—';};
+ q('action').disabled=true;
+ call('status').then(report).catch(e=>{q('status').textContent='Chyba';q('result').textContent=e.message;}).finally(()=>q('action').disabled=false);
+ q('action').onchange=async()=>{const a=q('action').value;if(!a)return;q('action').disabled=true;
+ try{
+ if(a==='forget'&&!confirm('Odebrat místní testovací připojení?'))return;
+ if(a==='save'||a==='forget'){
+ await call(a,a==='save'?{url:q('url').value.trim(),key:q('key').value,limit:Number(q('limit').value)}:{});
+ report(await call('status'));q('result').textContent=a==='save'?'Připojení uloženo. Spusťte test.':'Připojení odebráno.';return;
+ }
+ if(!configured||savedUrl!==q('url').value.trim()||q('key').value)throw Error('Nejprve uložte nastavení připojení.');
+ q('status').textContent='Test probíhá';q('http').textContent='—';q('seconds').textContent='—';q('result').textContent='Probíhá '+(a==='get'?'test čtení':'test odeslání')+'…';
+ const d=await call(a,{limit:Number(q('limit').value)});
+ q('http').textContent=d.http??'—';q('seconds').textContent=typeof d.seconds==='number'?d.seconds+' s':'—';q('status').textContent=d.ok?'Ověřeno':'Chyba';
+ q('result').textContent=(a==='get'?'GET':'POST')+': '+(d.ok?d.count+' záznamů | '+d.bytes+' B':d.error||'Test selhal.');
+ }catch(e){q('status').textContent='Chyba';q('result').textContent=e.message;}finally{q('key').value='';q('action').value='';q('action').disabled=false;}};
+}
 document.addEventListener('rosap:page-changed',remoteBind);remoteBind();
 document.addEventListener('rosap:page-changed',bind);bind();
 })();

@@ -1,3 +1,9 @@
+## 0.1.28 – diagnostika API a konfigurace v banneru
+- Testovací GET a POST mají jednotnou dávku 1–100; stav rozlišuje uložení a skutečný výsledek testu. HTTP, odezva a bezpečná diagnostika bez klíčů nebo obsahu odpovědi.
+- YAML/JSON synchronizace a diagnostiky se otevírá přímo v původním banneru. Konfigurovatelný typ karty remote_api; místní klíč zůstává mimo YAML.
+- Zachován vzhled, navigace, ostatní funkce a formát místní konfigurace. Pouze ruční syntetické testy; bez automatické synchronizace.
+- Provozní ověření v HA následuje.
+
 ## 0.1.26 – zjednodušení Nastavení ROSAP HA
 - Další nastavení je výchozí zavřený banner s odkazy Domény a webové adresy a Distribuční repozitáře pod sebou.
 - Synchronizace a Diagnostika ROSAP HA jsou vlastní zavřené bannery; diagnostika zobrazuje existující kontrolu oprávnění. Synchronizace nepřidává nový synchronizační mechanismus.

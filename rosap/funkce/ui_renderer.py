@@ -75,6 +75,8 @@ class UIRenderer:
         if not card.get("visible", True):
             return ""
         kind = card["type"]
+        if kind == "remote_api":
+            return "<!--ROSAP_REMOTE_API-->"
         if body is None:
             if kind == "application_registry":
                 body = self.evidence_ui.render(perspective, device) if self.evidence_ui else "<p>Evidence není dostupná.</p>"
@@ -92,9 +94,7 @@ class UIRenderer:
                 body = "".join(self.render_configured_card(c, cfg, runtime, device, perspective) for c in self.ordered("rosap.view."+child+".cards", cfg["cards"], device))
                 if kind == "settings_diagnostics":
                     body += "<!--ROSAP_SETTINGS_DIAGNOSTICS-->"
-                elif kind == "settings_sync":
-                    body += "<!--ROSAP_REMOTE_API-->"
-                body += f'<div class="rosap-settings-links rosap-settings-vertical"><a class="rosap-subtab" href="?view={child}&amp;device={text(device)}">Otevřít konfiguraci</a></div>'
+                body += "<!--ROSAP_INLINE_EDITOR_" + child + "-->"
             elif kind == "standalone_status":
                 body = "<!--ROSAP_STANDALONE_STATUS-->"
             elif kind == "admin_accounts":

@@ -3,19 +3,18 @@
 
 (() => {
 
-    let active = null;
+    const editors = new Map();
 
     function bind() {
+        for (const [panel, instance] of editors) {
+            if (!panel.isConnected) { instance.dispose(); editors.delete(panel); }
+        }
+        for (const panel of document.querySelectorAll(".rosap-yaml-editor[data-view]")) {
+            if (!editors.has(panel)) bindPanel(panel);
+        }
+    }
 
-        const panel = document.querySelector(
-            ".rosap-yaml-editor[data-view]"
-        );
-
-        if (!panel) return;
-
-        if (active?.panel === panel) return;
-
-        dispose();
+    function bindPanel(panel) {
 
         const area = panel.querySelector("textarea");
         const unlock = panel.querySelector(
@@ -41,7 +40,7 @@
             '[data-action="copy"]'
         );
 
-        const pageToken = document.querySelector(
+        const pageToken = panel.dataset.pageToken || document.querySelector(
             'meta[name="rosap-page-token"]'
         ).content;
 
@@ -179,6 +178,12 @@
 
                 try {
 
+                    for (const [other, instance] of editors) {
+                        if (other !== panel && !(await instance.leave())) {
+                            unlock.checked = false;
+                            return;
+                        }
+                    }
                     if (window.ROSAPOrder &&
                         !(await window.ROSAPOrder.leave())) {
                         unlock.checked = false;
@@ -371,7 +376,7 @@
             }
         );
 
-        active = {
+        editors.set(panel, {
 
             panel,
 
@@ -407,17 +412,14 @@
 
                 lock();
             }
-        };
+        });
 
         controls();
     }
 
     function dispose() {
-
-        if (active) {
-            active.dispose();
-            active = null;
-        }
+        for (const instance of editors.values()) instance.dispose();
+        editors.clear();
     }
 
     window.ROSAPEditor = Object.freeze({
@@ -426,15 +428,16 @@
 
         dispose,
 
-        leave: async () =>
-            active ? await active.leave() : true
+        leave: async () => {
+            for (const instance of editors.values()) if (!(await instance.leave())) return false;
+            return true;
+        }
     });
 
     window.addEventListener(
         "beforeunload", event => {
 
-            if (active &&
-                (active.dirty() || active.busy())) {
+            if ([...editors.values()].some(e => e.dirty() || e.busy())) {
 
                 event.preventDefault();
                 event.returnValue = "";

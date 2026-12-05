@@ -35,7 +35,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.27"
+VERSION = "0.1.28"
 import overview
 import mail_inventory
 import mail_secure
@@ -560,9 +560,21 @@ def make_handler(
                         '</section>'
                     )
 
-                if view == "nastaveni":
-                    content = content.replace("<!--ROSAP_REMOTE_API-->", remote_api.render() if token and not self.is_standalone() else "<p>Pouze správce HA Ingress.</p>", 1)
+                if view in ("nastaveni", "synchronizace"):
+                    content = content.replace("<!--ROSAP_REMOTE_API-->", remote_api.render(view) if token and not self.is_standalone() else "<p>Pouze správce HA Ingress.</p>", 1)
                     content = content.replace("<!--ROSAP_REMOTE_API-->", "")
+                if view == "nastaveni":
+                    for child in ("synchronizace", "diagnostika"):
+                        marker = "<!--ROSAP_INLINE_EDITOR_" + child + "-->"
+                        if marker in content:
+                            child_html = ""
+                            if token:
+                                child_token = pages.create(child, identity.user_id)
+                                child_html = editor.render(child).replace('data-view=', 'data-page-token="' + escape(child_token, quote=True) + '" data-view=', 1)
+                            elif administrator:
+                                child_html = editor.render_readonly(child)
+                            content = content.replace(marker, child_html, 1)
+                            content = content.replace(marker, "")
                     content = content.replace("<!--ROSAP_SETTINGS_DIAGNOSTICS-->", extra)
                     extra = ""
 
@@ -615,14 +627,14 @@ def make_handler(
                     f'<body data-device="{device}">'
                     + content +
                     (
-                        '<script src="assets/editor.js?v=0.1.10.1" '
+                        '<script src="assets/editor.js?v=0.1.28" '
                         'defer></script>'
                         if enable_editor else ""
                     )
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.27" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.28" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '
@@ -793,7 +805,7 @@ def make_handler(
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
                     return
                 if route == '/api/remote-api':
-                    if self.is_standalone() or view != 'nastaveni':
+                    if self.is_standalone() or view not in ('nastaveni', 'synchronizace'):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try: self.send_json(remote_api.execute(action,data))
                     except ValueError as exc: self.send_json({'error':str(exc)},400)
