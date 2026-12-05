@@ -7,7 +7,9 @@ from urllib.error import HTTPError
 import mail_inventory as mi
 import mail_readiness as mr
 
-MAGIC=b'ROSAPMAIL\x02'
+MAGIC=b'ROSAPMAIL\x03'
+OLD_MAGIC=b'ROSAPMAIL\x02'
+SUBFLOW='/core/api/config/config_entries/subentries/flow'
 LIMIT=300000
 LOCK=threading.Lock()
 FIELDS={ 'imap':set('username password server port charset folder search event_message_data ssl_cipher_list verify_ssl'.split()), 'smtp':set('sender sender_name server port encryption username password verify_ssl'.split()) }
@@ -37,7 +39,7 @@ def key(domain,d):
     return domain+':'+a.strip().casefold() if isinstance(a,str) and a.strip() else None
 
 def validate(r):
-    if not isinstance(r,dict) or set(r)!={'domain','data','source'} or not mi.location_valid(r['source']): raise ValueError('Neplatný záznam přenosu.')
+    if not isinstance(r,dict) or set(r) not in ({'domain','data','source'},{'domain','data','source','recipients'}) or not mi.location_valid(r['source']): raise ValueError('Neplatný záznam přenosu.')
     dom=r['domain']; d=r['data']
     if dom not in FIELDS or not isinstance(d,dict) or set(d)-FIELDS[dom]-({'options'} if dom=='smtp' else set()): raise ValueError('Nepodporované schéma pošty.')
     for k in ('server','username','password'):
@@ -53,7 +55,27 @@ def validate(r):
         o=d['options']
         if 'timeout' in o and (type(o['timeout']) is not int or not 1<=o['timeout']<=1800): raise ValueError('Neplatný timeout SMTP.')
         if any(not isinstance(o[k],str) for k in ('reply_to','reply_to_name') if k in o) or ('sender_name' in d and not isinstance(d['sender_name'],str)): raise ValueError('Nepodporované nastavení SMTP.')
+    if 'recipients' in r:
+        if dom!='smtp': raise ValueError('Příjemci pouze pro SMTP.')
+        validate_recipients(r['recipients'])
     return r
+
+def validate_recipients(rows):
+    if not isinstance(rows,list) or len(rows)>100: raise ValueError('Neplatný seznam příjemců.')
+    seen=set()
+    for x in rows:
+        if not isinstance(x,dict) or set(x)!={'recipient','name'} or not isinstance(x['recipient'],str) or not mi.EMAIL.fullmatch(x['recipient']) or not isinstance(x['name'],str) or not 1<=len(x['name'])<=255 or x['recipient'].casefold() in seen: raise ValueError('Neplatný nebo duplicitní příjemce.')
+        seen.add(x['recipient'].casefold())
+    return rows
+
+def recipients(entry):
+    rows=entry.get('subentries',[])
+    if not isinstance(rows,list): raise ValueError('Nepodporované podintegrace HA.')
+    out=[]
+    for x in rows:
+        if x.get('subentry_type')!='recipient' or x.get('data',{}) not in ({},None) and set(x['data'])-{'old_recipient'}: raise ValueError('Nepodporovaná konfigurace příjemce.')
+        out.append({'recipient':x.get('unique_id'),'name':x.get('title')})
+    return validate_recipients(out)
 
 def read_receipts():
     if not RECEIPTS.exists(): return {}
@@ -82,7 +104,7 @@ def collect(identity, selection):
         elif opts: raise ValueError('Nepodporované volby IMAP.')
         k=key(dom,d); receipt=receipts.get(k,{})
         source=receipt.get('source') if receipt.get('entry_id')==e.get('entry_id') and mi.location_valid(receipt.get('source')) else loc
-        r=validate({'domain':dom,'data':data,'source':source})
+        r=validate({'domain':dom,'data':data,'source':source,**({'recipients':recipients(e)} if dom=='smtp' else {})})
         if k in seen: raise ValueError('Duplicitní zdrojové konfigurace; export zastaven.')
         seen.add(k);out.append(r)
     if not 1<=len(out)<=200: raise ValueError('Žádné účty nebo překročen limit 200 konfigurací.')
@@ -101,7 +123,7 @@ def decrypt(blob,p):
     try:
         if not isinstance(blob,str) or len(blob)>LIMIT*4//3+8: raise ValueError()
         raw=base64.b64decode(blob,validate=True); n=len(MAGIC)
-        if not raw.startswith(MAGIC) or not n+44<=len(raw)<=LIMIT: raise ValueError()
+        if not raw.startswith((MAGIC,OLD_MAGIC)) or not n+44<=len(raw)<=LIMIT: raise ValueError()
         doc=json.loads(AESGCM(derive(p,raw[n:n+16])).decrypt(raw[n+16:n+28],raw[n+28:],raw[:n+28]))
         if set(doc)!={'sender','rows'} or not mi.location_valid(doc['sender']) or not isinstance(doc['rows'],list) or not 1<=len(doc['rows'])<=200: raise ValueError()
         keys=set()
@@ -120,11 +142,31 @@ def state(k,known,receipts):
     if k in receipts and receipts[k].get('state') != 'rejected': return 'Dřívější pokus – ověřte v HA (blokováno)'
     return 'Připraveno'
 
+def matching(r):
+    k=key(r['domain'],r['data'])
+    return [e for e in entries() if e.get('domain')==r['domain'] and key(r['domain'],e.get('data',{}))==k]
+
+def recipient_plan(r):
+    matches=matching(r)
+    if len(matches)!=1: return None,[], 'Nejednoznačný nebo chybějící SMTP účet'
+    e=matches[0]; d=e['data']; src=r['data']
+    if e.get('disabled_by') is not None or any(d.get(k)!=src.get(k) for k in ('server','port','username','sender','encryption','verify_ssl')): return None,[], 'SMTP konfigurace se liší nebo je vypnutá'
+    have={x['recipient'].casefold() for x in recipients(e)}
+    return e,[x for x in r.get('recipients',[]) if x['recipient'].casefold() not in have],None
+
+def row_status(r,known,receipts):
+    k=key(r['domain'],r['data']); base=state(k,known,receipts)
+    if r['domain']=='smtp' and k in known and r.get('recipients'):
+        e,missing,error=recipient_plan(r)
+        if error: return error
+        if missing: return 'Doplnit příjemce: '+str(len(missing))
+    return base
+
 def preview(doc,loc):
     known=existing(); receipts=read_receipts()
-    return {'sender':doc['sender'],'target':loc,'rows':[{'index':i,'domain':r['domain'],'address':address(r['domain'],r['data']),'source':r['source'],'status':state(key(r['domain'],r['data']),known,receipts)} for i,r in enumerate(doc['rows'])]}
+    return {'sender':doc['sender'],'target':loc,'rows':[{'index':i,'domain':r['domain'],'address':address(r['domain'],r['data']),'source':r['source'],'status':row_status(r,known,receipts),'recipients':[x['recipient'] for x in r.get('recipients',[])]} for i,r in enumerate(doc['rows'])]}
 
-def create(r):
+def create(r, created=None):
     dom=r['domain']; d=r['data']; k=key(dom,d)
     if state(k,existing(),read_receipts())!='Připraveno': return 'Přeskočeno – existuje nebo dřívější pokus'
     fid=None; submitted=False; completed=False
@@ -140,6 +182,11 @@ def create(r):
         if result.get('type')=='create_entry':
             entry=result.get('result',{}); eid=entry.get('entry_id') if isinstance(entry,dict) else None
             save_receipt(k,{'source':r['source'],'state':'created','entry_id':eid}); completed=True
+            if created is not None and valid_id(eid): created['entry_id']=eid
+            nextflow=result.get('next_flow')
+            if dom=='smtp' and isinstance(nextflow,(list,tuple)) and len(nextflow)==2 and nextflow[0]=='config_subentries_flow' and valid_id(nextflow[1]):
+                try: mr.flow_request('DELETE',SUBFLOW+'/'+nextflow[1])
+                except Exception: pass
             return 'Založeno – ověřte funkčnost v HA'
         # Definite non-creation: permit retry after verified flow cancellation.
         mr.flow_request('DELETE',mr.FLOW_PATH+'/'+fid); fid=None
@@ -154,6 +201,46 @@ def create(r):
             try: mr.flow_request('DELETE',mr.FLOW_PATH+'/'+fid)
             except Exception: pass
 
+def valid_id(v):
+    return isinstance(v,str) and re.fullmatch(r'[A-Za-z0-9_-]{1,128}',v)
+
+def add_recipient(e,x):
+    fid=None; complete=False
+    try:
+        eid=e.get('entry_id')
+        if not valid_id(eid): return False
+        f=mr.flow_request('POST',SUBFLOW,{'handler':[eid,'recipient']})
+        fid=f.get('flow_id')
+        if not valid_id(fid) or f.get('type')!='form' or f.get('step_id')!='user': return False
+        fields={v['name']:v for v in f.get('data_schema',[]) if isinstance(v,dict) and 'name' in v}
+        if set(fields)!={'name','recipient'}: return False
+        result=mr.flow_request('POST',SUBFLOW+'/'+fid,x,timeout=30)
+        complete=result.get('type')=='create_entry' or (result.get('type')=='abort' and result.get('reason')=='already_configured')
+        return complete
+    except Exception: return False
+    finally:
+        if valid_id(fid) and not complete:
+            try: mr.flow_request('DELETE',SUBFLOW+'/'+fid)
+            except Exception: pass
+
+def apply_row(r):
+    if r['domain']!='smtp' or not r.get('recipients'): return create(r)
+    if not matching(r):
+        created={}
+        result=create(r,created)
+        if not result.startswith('Založeno'): return result
+        if not created.get('entry_id'): return result+'; příjemce doplňte novým porovnáním po uložení HA'
+        e=created; missing=r['recipients']; error=None
+    else:
+        e,missing,error=recipient_plan(r)
+    if error: return error
+    if not missing: return 'Existuje – příjemci již přítomni'
+    done=0
+    for x in missing:
+        if not add_recipient(e,x): return f'Příjemci: {done}/{len(missing)} potvrzeno; další výsledek neověřen – zkontrolujte HA'
+        done+=1
+    return f'Příjemci potvrzeni: {done}; ověřte entity v HA'
+
 def execute(identity,action,data):
     if not LOCK.acquire(blocking=False): raise ValueError('Probíhá jiný přenos.')
     try:
@@ -166,5 +253,5 @@ def execute(identity,action,data):
         if action!='secure_apply' or data.get('confirm') is not True or data.get('target')!=loc['id']: raise ValueError('Chybí potvrzení místní lokality.')
         i=data.get('index')
         if type(i) is not int or not 0<=i<len(doc['rows']): raise ValueError('Neplatný výběr.')
-        r=doc['rows'][i]; return {'status':create(r)}
+        r=doc['rows'][i]; return {'status':apply_row(r)}
     finally: LOCK.release()

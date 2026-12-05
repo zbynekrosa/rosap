@@ -1,3 +1,7 @@
+## 0.1.23 – SMTP příjemci
+
+Šifrovaný export v3 zahrnuje adresu a název SMTP příjemců; import v2 je nadále čitelný, ale bez příjemců. Nový export je nutný pro jejich doplnění. Existující účty se nepřepisují; chybějící příjemci se doplňují standardním HA subentry flow. Existující příjemci se nemění. Entity vytváří HA; názvy entity_id a automatizace se nepřenášejí. Provozní ověření subentry API dosud neprovedeno.
+
 ## 0.1.22 – šifrovaný offline přenos IMAP/SMTP (první provozní ověření)
 - Zachován kompaktní vzhled 0.1.21; nový výchozí zavřený banner v Aplikace a projekty → Poštovní účty.
 - Export jednotlivé adresy nebo všech aktivních podporovaných konfigurací, včetně hesel, pouze správce místního HA Ingress. AES-256-GCM, Scrypt N=131072/r=8/p=1, náhodná sůl a nonce, přenosové heslo minimálně 16 znaků. Soubor .rosapmail obsahuje Base64 šifrovaného formátu, ne prostý JSON. Nepublikovat na GitHub ani nenahrávat na ROSAP Web.

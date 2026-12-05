@@ -1,3 +1,7 @@
+## 0.1.23 – SMTP příjemci
+
+Šifrovaný export v3 zahrnuje adresu a název SMTP příjemců; import v2 je nadále čitelný, ale bez příjemců. Nový export je nutný pro jejich doplnění. Existující účty se nepřepisují; chybějící příjemci se doplňují standardním HA subentry flow. Existující příjemci se nemění. Entity vytváří HA; názvy entity_id a automatizace se nepřenášejí. Provozní ověření subentry API dosud neprovedeno.
+
 # Privacy / Ochrana soukromí
 ROSAP runs locally. No mandatory ROSAP registration or distribution server is configured. The private-source feature contacts only the HTTPS URL selected by an administrator, upon explicit verification or download. The remote server receives the connection IP and any configured authentication header. Its own privacy policy applies. No redirects are followed. No automatic telemetry is added by this feature.
 
