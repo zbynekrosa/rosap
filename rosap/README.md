@@ -47,3 +47,7 @@ Aplikace a projekty → Poštovní účty – offline evidence. Pouze místní H
 
 ### 0.1.19 – přímá evidence
 Ruční přenos evidence přes HTTPS na ROSAP Web 0.1.23, místní klíč, vyčištění náhledu a akce podrobnosti/skrytí. Bez hesel a bez změn integrací. Provozní ověření dosud neprovedeno.
+
+
+### 0.1.20 – kontrola připravenosti (diagnostická etapa)
+Kontrola nabídky konfiguračních flow IMAP/SMTP přes místní Core API a počtu aktivních konfigurací. Čtení není důkaz oprávnění k založení. Import integrací a přenos hesel zatím blokovány. Žádné zápisy do HA, nové systémové oprávnění ani restart.
