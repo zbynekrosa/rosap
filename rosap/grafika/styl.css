@@ -435,3 +435,5 @@ a.rosap-brand:focus-visible {
 .rosap-summary-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;}
 .rosap-summary-grid>div {display:grid;gap:4px;overflow-wrap:anywhere;padding:8px;border:1px solid #8885;border-radius:7px;}
 .rosap-summary-grid small {opacity:.8;}
+
+.mi-direction>summary{cursor:pointer;font-weight:600;font-size:1.1rem;padding:8px 0;} .mi-direction[open]>summary{margin-bottom:12px;}

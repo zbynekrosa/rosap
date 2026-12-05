@@ -81,7 +81,57 @@ def snapshot(identity, path=PATH):
     inventory=dict(format=FORMAT,location_id=d['installation_id'],location_name=name,captured_at=datetime.now(timezone.utc).isoformat(timespec='seconds'),accounts=rows)
     if len(json.dumps(inventory,ensure_ascii=False).encode())>490000:
         raise ValueError('Evidence překračuje limit importu webu.')
-    return {'inventory':inventory,'disabled':disabled}
+    return {'inventory':inventory,'provenance_inventory':with_provenance(inventory),'disabled':disabled}
+
+
+FORMAT_V2 = 'rosap-mail-inventory-v2'
+ROW_KEYS = {'type','address','name','server','port','security','verify_ssl'}
+LOC_KEYS = {'id','name'}
+
+def location_valid(loc):
+    return (isinstance(loc,dict) and set(loc)==LOC_KEYS and isinstance(loc['id'],str)
+            and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',loc['id']) and isinstance(loc['name'],str)
+            and 1<=len(loc['name'].encode())<=120 and all(ord(c)>=32 for c in loc['name']))
+
+def with_provenance(inventory):
+    loc={'id':inventory['location_id'],'name':inventory['location_name']}
+    return {**inventory,'format':FORMAT_V2,'accounts':[dict(a,source_location=loc,local_location=loc,origin_basis='first_observed') for a in inventory['accounts']]}
+
+def preview_import(identity, incoming, path=PATH):
+    # Read-only comparison. Never create entries or persist untrusted provenance.
+    current=snapshot(identity,path)['inventory']
+    if not isinstance(incoming,dict) or set(incoming)!={'format','location_id','location_name','captured_at','accounts'} or incoming['format'] not in (FORMAT,FORMAT_V2):
+        raise ValueError('Nepodporovaný formát evidence.')
+    sender={'id':incoming['location_id'],'name':incoming['location_name']}
+    target={'id':current['location_id'],'name':current['location_name']}
+    if not location_valid(sender): raise ValueError('Neplatná lokalita exportu.')
+    stamp=incoming['captured_at']
+    if not isinstance(stamp,str) or len(stamp)>40: raise ValueError('Neplatný čas exportu.')
+    try:
+        if datetime.fromisoformat(stamp.replace('Z','+00:00')).tzinfo is None: raise ValueError()
+    except ValueError: raise ValueError('Neplatný čas exportu.') from None
+    if not isinstance(incoming['accounts'],list) or len(incoming['accounts'])>1000: raise ValueError('Neplatný počet záznamů.')
+    local={}
+    for a in current['accounts']: local.setdefault((a['type'],a['address']),[]).append(a)
+    results=[]; seen=set()
+    for a in incoming['accounts']:
+        expected=ROW_KEYS if incoming['format']==FORMAT else ROW_KEYS|{'source_location','local_location','origin_basis'}
+        if not isinstance(a,dict) or set(a)!=expected: raise ValueError('Nepovolená pole evidence; hesla se nepřijímají.')
+        if (a['type'] not in ('imap','smtp') or not isinstance(a['address'],str) or len(a['address'])>254 or not EMAIL.fullmatch(a['address'])
+            or not isinstance(a['name'],str) or len(a['name'].encode())>200 or any(ord(c)<32 for c in a['name'])
+            or not isinstance(a['server'],str) or not HOST.fullmatch(a['server']) or type(a['port']) is not int or not 1<=a['port']<=65535
+            or a['security'] not in ('tls','starttls','none') or type(a['verify_ssl']) is not bool): raise ValueError('Neplatná konfigurace účtu.')
+        if incoming['format']==FORMAT_V2:
+            if not location_valid(a['source_location']) or a['local_location']!=sender or a['origin_basis']!='first_observed': raise ValueError('Neplatný původ záznamu.')
+            origin=a['source_location']; basis='first_observed'
+        else: origin=None; basis='unknown'
+        key=(a['type'],a['address'])
+        if key in seen: raise ValueError('Duplicitní záznam v importu.')
+        seen.add(key)
+        base={k:a[k] for k in ROW_KEYS}; candidates=local.get(key,[])
+        status='nový' if not candidates else 'duplicita místně' if len(candidates)>1 else 'shoda' if candidates[0]==base else 'rozdíl'
+        results.append(dict(base,source_location=origin,local_location=target,transfer_location=sender,origin_basis=basis,status=status))
+    return {'rows':results,'local_location':target,'transfer_location':sender,'captured_at':stamp}
 
 
 def identity_panel(view):
@@ -99,8 +149,8 @@ def tabs(applications):
 
 
 def render():
-    return '''<section class="rosap-mail" id="mail-inventory"><div class="ri-head"><h2>Poštovní účty</h2><span>Offline evidence · bez hesel</span></div>
+    return '''<section id="mail-inventory"><details class="rosap-mail mi-direction"><summary>Poštovní účty – import</summary><p>Náhled evidence ze souboru JSON. Místní lokalitu určuje server. Žádné účty se nezakládají ani nemění.</p><div class="ri-actions"><input type="file" id="mi-import-file" accept=".json,application/json"><button type="button" class="ri-primary" data-mail="preview">Porovnat s místní evidencí</button></div><p id="mi-import-status" role="status">Čeká na výběr souboru.</p><div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Účet</th><th>Typ</th><th>Zdrojová lokalita</th><th>Poslední zdroj přenosu</th><th>Místní lokalita (cíl)</th><th>Stav</th></tr></thead><tbody id="mi-import-rows"></tbody></table></div></details><details class="rosap-mail mi-direction"><summary>Poštovní účty – export</summary><div class="ri-head"><span>Offline evidence · bez hesel</span></div>
 <div class="mi-metrics"><div><small>IMAP</small><strong id="mi-imap">—</strong></div><div><small>SMTP</small><strong id="mi-smtp">—</strong></div><div><small>Poslední načtení</small><strong id="mi-time">—</strong></div></div>
-<div class="ri-actions"><button type="button" class="ri-primary" data-mail="read">Načíst místní účty</button><button type="button" data-mail="download" disabled>Stáhnout JSON</button><label>Typ <select id="mi-filter"><option value="all">Všechny</option><option value="imap">IMAP</option><option value="smtp">SMTP</option></select></label><details class="mi-columns"><summary>Sloupce ▾</summary><div id="mi-columns"></div></details></div>
+<div class="ri-actions"><button type="button" class="ri-primary" data-mail="read">Načíst místní účty</button><button type="button" data-mail="download" disabled>Stáhnout JSON pro web</button><button type="button" data-mail="download-v2" disabled>Stáhnout JSON s původem</button><label>Typ <select id="mi-filter"><option value="all">Všechny</option><option value="imap">IMAP</option><option value="smtp">SMTP</option></select></label><details class="mi-columns"><summary>Sloupce ▾</summary><div id="mi-columns"></div></details></div>
 <p id="mi-status" role="status">Čeká na načtení místní evidence.</p><div class="rosap-table-scroll"><table class="rosap-server-table"><thead id="mi-head"></thead><tbody id="mi-rows"></tbody></table></div>
-<details class="mi-help"><summary>Technické informace a postup exportu</summary><p>Export obsahuje adresy, názvy a technické parametry, nikoli hesla ani obsah pošty. Zakázané integrace nejsou v exportu. SMTP je evidováno podle adresy odesílatele, IMAP podle přihlašovací adresy. Odlišné adresy nemusí označovat stejnou schránku.</p><p>JSON nahrajte do ROSAP_web → Distribuce → Poštovní účty. Neposílejte jej veřejně.</p></details></section>'''
+<details class="mi-help"><summary>Technické informace a postup exportu</summary><p>Export obsahuje adresy, názvy a technické parametry, nikoli hesla ani obsah pošty. Zakázané integrace nejsou v exportu. SMTP je evidováno podle adresy odesílatele, IMAP podle přihlašovací adresy. Odlišné adresy nemusí označovat stejnou schránku.</p><p>JSON nahrajte do ROSAP_web → Distribuce → Poštovní účty. Neposílejte jej veřejně. JSON s původem je nový formát v2; web 0.1.22 přijímá pouze v1. Původ u místních účtů označuje první evidovaný zdroj, nikoli ověřenou historickou dobu vytvoření.</p></details></details></section>'''

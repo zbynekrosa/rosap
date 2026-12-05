@@ -1,9 +1,14 @@
+## 0.1.18 – oddělení importu a exportu evidence
+- Dva výchozí zavřené bannery. V1 zůstává pro ROSAP Web 0.1.22; V2 přidává zdrojovou a místní lokalitu ke každému řádku, ID a označení prvního evidovaného původu. Historický původ staršího V1 není doložen.
+- Import JSON pouze porovnává s místním HA, cílová identita je určena serverem. Žádné zápisy do integrací, hesla, trvalé uložení původu importovaných účtů nebo přímé API webu. Tyto funkce vyžadují navazující vývoj.
+- Bez nových systémových oprávnění.
+
 ## 0.1.17 – sjednocení rozhraní
 - ROSAP HA v levém panelu; jednotný nadpis stránky, společné barvy a zavřené rolovátko identity. Přehled obsahuje souhrn místního serveru z existující diagnostiky. Bez změny oprávnění nebo operací se zálohami.
 
 # ROSAP
 
-Version 0.1.14
+Version 0.1.18
 
 Application and project manager
 for Home Assistant.
