@@ -3,7 +3,7 @@ FROM python:3.13-alpine
 WORKDIR /app
 
 RUN apk add --no-cache openssl
-RUN pip install --no-cache-dir PyYAML==6.0.3
+RUN pip install --no-cache-dir PyYAML==6.0.3 cryptography==46.0.4
 
 COPY server.py /app/server.py
 

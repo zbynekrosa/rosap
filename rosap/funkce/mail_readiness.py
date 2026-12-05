@@ -7,12 +7,12 @@ from threading import Lock
 _probe_lock = Lock()
 FLOW_PATH = "/core/api/config/config_entries/flow"
 
-def flow_request(method, path, payload=None):
+def flow_request(method, path, payload=None, timeout=8):
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token: raise ValueError("Supervisor token unavailable")
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
     data = json.dumps(payload).encode() if payload is not None else None
-    with build_opener(NoRedirect()).open(Request("http://supervisor" + path, data=data, headers=headers, method=method), timeout=8) as r:
+    with build_opener(NoRedirect()).open(Request("http://supervisor" + path, data=data, headers=headers, method=method), timeout=timeout) as r:
         raw = r.read(1048577)
         if len(raw)>1048576: raise ValueError("Limit")
         return json.loads(raw) if raw else {}
@@ -63,7 +63,7 @@ def check(identity, reader=None, snapshot=None, prober=None):
     reader=reader or handlers
     snapshot=snapshot or mail_inventory.snapshot
     prober=prober or probe
-    rows=[]
+    rows=[]; permissions=[]
     def add(label,value,domain=None): rows.append({'label':label,'value':value,'domain':domain})
     try:
         h=reader()
@@ -83,10 +83,10 @@ def check(identity, reader=None, snapshot=None, prober=None):
         add('Podpora '+domain.upper(),'Dostupná' if supported else 'Nenalezena v nabídce HA' if h is not None else 'Neověřeno')
         add('Aktivní konfigurace '+domain.upper(),str(count) if count is not None else 'Neověřeno',domain if supported and count==0 else None)
         if supported:
-            value,ok=prober(domain)
+            value,ok=prober(domain); permissions.append(ok)
             add('Oprávnění Config Flow '+domain.upper(),value,domain if not ok else None)
             if count==0: add('Příprava '+domain.upper(),'Žádný účet. Není nutný pomocný účet; lze přidat skutečný účet v HA.',domain)
         else: add('Oprávnění Config Flow '+domain.upper(),'Neověřeno – podpora nepotvrzena')
-    add('Šifrovaná konfigurace','Dosud nepodporována')
-    add('Skutečný import','Blokován – pouze náhled')
-    return {'checks':rows,'can_import':False}
+    add('Šifrovaná konfigurace','Offline AES-256-GCM – vyžaduje přenosové heslo')
+    add('Skutečný import','Dostupný v šifrovaném přenosu; výsledek závisí na HA')
+    return {'checks':rows,'can_import':inv is not None and len(permissions)==2 and all(permissions)}
