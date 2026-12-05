@@ -58,7 +58,7 @@ class TailscaleAnalytics:
         h = lambda v: escape(str(v), quote=True)
         with self.lock:
             snap = self.snapshot
-        head = '<details class="rosap-local-server" open><summary>Tailscale – síťová analytika</summary>'
+        head = '<details class="rosap-local-server"><summary>Tailscale – síťová analytika</summary>'
         if snap is None:
             return head+'<p>Čeká na první měření nebo konfigurace není dostupná.</p></details>'
         own, app, rows, stamp = snap

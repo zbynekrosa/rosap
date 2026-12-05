@@ -102,6 +102,7 @@ class StartupCheck:
 
     def execute(self, data):
         action=data.get('action')
+        if action=='identity_status': return {'config':self.config(),'available':bool(self.identity and not self.identity.error)}
         if action=='refresh': self.start()
         if action in ('status','refresh'):
             with self.lock: return {'rows':self.rows or [],'running':self.running,'config':self.config(),'version':self.version,'checked':self.checked,'result':getattr(self,'result',None),'history':self.history,'history_error':self.history_error}
@@ -124,4 +125,4 @@ class StartupCheck:
         return {'config':{'location_name':name,'location_prefix':prefix},'message':'Uloženo místně.' if action=='save' else 'Konfigurace platná.'}
 
     def render(self):
-        return '''<details open class="rosap-card rosap-form-panel" id="startup-check"><summary>Kontrola prostředí a první spuštění</summary><p>Kontrola při každém startu. Žádné automatické instalace ani restart HA.</p><div id="sc-version" role="status">Načítání stavu instalace…</div><div id="sc-rows">Čeká na načtení diagnostiky.</div><details><summary>Historie zjištěných verzí</summary><div id="sc-history"></div></details><button type="button" data-sc="refresh">Znovu ověřit</button><details><summary>Upravit identitu lokality</summary><button type="button" data-sc="manual">Ručně</button> <button type="button" data-sc="yaml">YAML / JSON</button><div id="sc-manual"><label>Název <input id="sc-name"></label><label>Prefix <input id="sc-prefix"></label></div><div id="sc-code" hidden><textarea id="sc-text" rows="5" style="width:100%"></textarea></div><button type="button" data-sc="validate">Validovat</button> <button type="button" data-sc="save">Uložit</button><p>Prefix po inicializaci nelze změnit bez migrace. Ostatní moduly nastavujte v jejich záložkách.</p></details><p id="sc-msg" role="status" aria-live="polite"></p></details>'''
+        return '''<details class="rosap-card rosap-form-panel" id="startup-check"><summary>Kontrola prostředí a první spuštění</summary><p>Kontrola při každém startu. Žádné automatické instalace ani restart HA.</p><div id="sc-version" role="status">Načítání stavu instalace…</div><div id="sc-rows">Čeká na načtení diagnostiky.</div><details><summary>Historie zjištěných verzí</summary><div id="sc-history"></div></details><button type="button" data-sc="refresh">Znovu ověřit</button><p id="sc-msg" role="status" aria-live="polite"></p></details>'''

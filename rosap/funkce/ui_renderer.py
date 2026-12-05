@@ -99,7 +99,7 @@ class UIRenderer:
         extra_class = " rosap-order-placeholder" if kind == "layout_controls" else ""
         attrs = f'class="rosap-card{extra_class}" data-card="{text(card["id"])}" style="grid-column:span {span};--card-color:{color}"'
         if card.get("collapsible", False):
-            opened = '' if card.get("collapsed", False) else ' open'
+            opened = ''
             return f'<details {attrs}{opened}><summary>{title}</summary>{body}</details>'
         return f'<section {attrs}><h3>{title}</h3>{body}</section>'
 

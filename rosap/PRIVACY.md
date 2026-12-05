@@ -11,3 +11,9 @@ Local startup history stores up to 30 observed version records, timestamps and r
 
 ## Offline evidence 0.1.15
 Nové mapování konfiguračního adresáře HA pouze pro čtení rozšiřuje přístup aplikace k citlivým lokálním datům. Exportér po výslovném požadavku ověřeného místního HA Ingress správce čte soubor config entries, ale vrací pouze typ, adresu, název, server, port, šifrování a ověření TLS plus identitu lokality a čas. Nevydává hesla, tokeny ani surový obsah souboru, nevytváří trvalou kopii a neodesílá data na web automaticky. JSON stáhne správce ručně; chraňte jej jako osobní údaje. Žádné změny integrací. Přístup do samostatné HTTPS aplikace k této operaci zakázán.
+
+## Doplnění 0.1.16 – Přehled a zálohy
+- Identita je první panel Přehledu. Všechny bannery při vstupu do záložky a návratu přes historii jsou sbalené; při chybě identity se nabídne ruční nastavení bez automatického otevření.
+- Přehled čte systémový disk Supervisor /host/info a samostatné statistiky Core a Supervisoru (nejde o celkovou CPU/RAM zátěž hostitele). Nedostupné hodnoty nejsou odhadovány.
+- Samostatný sbalovací panel záloh: seznam /backups/info, filtr umístění, volba sloupců, počet a součet evidovaných velikostí. Stažení místní kopie TAR přes Supervisor, po potvrzení, jednorázový token vázaný na ověřeného místního správce HA Ingress s platností 60 s; opakované použití odmítnuto. Zálohy pouze v cloudu nebo na síťovém úložišti stahujte nativním rozhraním HA. Žádné mazání, vytváření, obnovování ani odesílání záloh.
+- Bez nových systémových oprávnění oproti předchozí 0.1.16. Test syntaxe Python/JS/YAML a simulace seznamu záloh a jednorázových oprávnění OK; skutečný Supervisor, velké přenosy přes Ingress a grafické zobrazení na APCI dosud neověřeny.

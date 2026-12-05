@@ -382,3 +382,29 @@ a.rosap-brand:focus-visible {
 #private-sources td:last-child {overflow-wrap:anywhere;}
 #ps-list td:last-child {width:11rem;}
 #ps-result {overflow-x:auto;overflow-wrap:anywhere;}
+
+/* 0.1.16 — common local identity and mail evidence */
+.rosap-identity,.rosap-mail {margin:12px 0;padding:16px;border:1px solid #9370bd;border-radius:12px;min-width:0;}
+.rosap-identity[data-missing="true"] {border-color:#b78d42;}
+.ri-head,.ri-actions,.ri-modes,.ri-tabs {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.ri-head {justify-content:space-between;margin-bottom:12px;}
+.ri-head h2 {margin:0;font-size:1.2rem;}
+.ri-head span {opacity:.85;font-size:.9rem;}
+.ri-tabs {margin:12px 0;}
+.rosap-identity button,.rosap-mail button,.ri-tabs button,.rosap-mail select,.mi-columns summary {padding:9px 14px;border:1px solid #8888;border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+.rosap-identity button:hover,.rosap-mail button:hover,.ri-tabs button:hover,.ri-tabs button[aria-pressed="true"],.ri-modes button[aria-pressed="true"],button.ri-primary {background:#30545b;color:#fff;}
+.rosap-mail button:disabled {opacity:.45;cursor:not-allowed;}
+.ri-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.rosap-identity label {display:flex;flex-direction:column;gap:6px;margin:12px 0;}
+.rosap-identity input,.rosap-identity textarea {width:100%;box-sizing:border-box;padding:10px;border:1px solid #8888;border-radius:7px;background:transparent;color:inherit;font:inherit;}
+.rosap-identity textarea {font-family:monospace;}
+.rosap-identity [hidden],.rosap-main [data-mi-panel][hidden] {display:none!important;}
+.mi-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px;}
+.mi-metrics div {padding:12px;border:1px solid #8885;border-radius:8px;display:grid;gap:6px;}
+.mi-metrics strong {font-size:1.3rem;}
+.mi-columns {position:relative;} .mi-columns>div {padding:8px;} .mi-columns label {display:flex;gap:8px;padding:4px;}
+#mi-status {padding:10px;border:1px solid #8885;border-radius:7px;overflow-wrap:anywhere;}
+#mi-status[data-kind="error"] {border-color:#e49b45;} #mi-status[data-kind="ok"] {border-color:#45a879;}
+.mi-help {margin-top:16px;padding:10px;border:1px solid #8885;border-radius:8px;}
+.mi-help summary {cursor:pointer;font-weight:600;}
+.rosap-overview {display:grid;gap:12px;margin:12px 0}.rosap-overview details.rosap-local-banner{border:1px solid #9370bd;border-radius:10px;padding:12px}.rosap-overview summary{cursor:pointer;font-weight:600}.rosap-overview table{width:100%;border-collapse:collapse}.rosap-overview td,.rosap-overview th{padding:9px;text-align:left;border-bottom:1px solid #7775}.rosap-overview [data-ov-cols]{display:flex;flex-wrap:wrap;gap:10px;padding:8px}.rosap-overview .mi-table-wrap{overflow:auto}

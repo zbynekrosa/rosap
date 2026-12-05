@@ -35,7 +35,8 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.15"
+VERSION = "0.1.16"
+import overview
 import mail_inventory
 import private_sources
 import guest_install
@@ -138,6 +139,7 @@ def make_handler(
 
     editor = YamlEditor(manager)
     pages = PageSessions()
+    backup_tickets = overview.Tickets()
     authorization = Authorization(
         trusted_ip=allowed_ip
     )
@@ -281,7 +283,40 @@ def make_handler(
 
                 return
 
+            if route.path == '/api/backup-download':
+                try:
+                    if self.is_standalone() or not enable_editor: raise ValueError()
+                    identity = self.require_admin()
+                    ticket = parse_qs(route.query).get('ticket', [''])[0]
+                    slug = backup_tickets.consume(identity.user_id, ticket)
+                    if not any(b['slug']==slug and b['local'] for b in overview.backups()): raise ValueError()
+                    upstream = overview.request('/backups/'+slug+'/download?location=.local', timeout=60)
+                    if upstream.headers.get('Content-Type','').split(';')[0] not in ('application/x-tar','application/octet-stream','application/tar'):
+                        upstream.close(); raise ValueError()
+                except Exception:
+                    self.send_json({'error':'Stažení místní zálohy není dostupné.'},403); return
+                with upstream:
+                    self.send_response(200)
+                    self.send_header('Content-Type','application/octet-stream')
+                    self.send_header('Content-Disposition','attachment; filename="ha-backup-'+slug+'.tar"')
+                    self.send_header('Cache-Control','no-store')
+                    self.send_header('X-Content-Type-Options','nosniff')
+                    self.send_header('Referrer-Policy','no-referrer')
+                    length=upstream.headers.get('Content-Length','')
+                    if length.isdigit(): self.send_header('Content-Length',length)
+                    self.send_header('Connection','close')
+                    self.end_headers(); self.close_connection=True
+                    try:
+                        self.connection.settimeout(60)
+                        while True:
+                            chunk=upstream.read(262144)
+                            if not chunk: break
+                            self.wfile.write(chunk)
+                    except (OSError,ValueError): pass
+                return
+
             assets = {
+                '/assets/overview.js': (ROOT/'grafika/overview.js','application/javascript; charset=utf-8'),
                 "/assets/startup_check.js": (ROOT / "grafika/startup_check.js", "application/javascript; charset=utf-8"),
                 "/assets/admins.js": (ROOT / "grafika/admins.js", "application/javascript; charset=utf-8"),
                 "/assets/mail_inventory.js": (ROOT / "grafika/mail_inventory.js", "application/javascript; charset=utf-8"),
@@ -418,7 +453,12 @@ def make_handler(
                     content = content.replace("</main>", startup_check.render() + "</main>", 1)
 
                 if view == "aplikace" and token:
-                    content = content.replace("</main>", private_sources.render() + (mail_inventory.render() if not self.is_standalone() else "") + "</main>", 1)
+                    if not self.is_standalone():
+                        start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
+                        end = content.index('</main>', start)
+                        content = content[:start] + mail_inventory.tabs(content[start:end] + private_sources.render()) + content[end:]
+                    else:
+                        content = content.replace("</main>", private_sources.render() + "</main>", 1)
 
                 if view == "lokality_a_servery" and administrator:
                     config = manager.read(view)["data"]
@@ -426,6 +466,10 @@ def make_handler(
                     start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
                     end = content.index('</main>', start)
                     content = content[:start] + body + content[end:]
+
+                if token and not self.is_standalone() and view in ('prehled','lokality_a_servery','aplikace','nastaveni'):
+                    start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
+                    content = content[:start] + mail_inventory.identity_panel(view) + (overview.render() if view == "prehled" else "") + content[start:]
 
                 if token:
 
@@ -524,7 +568,7 @@ def make_handler(
                     + ('<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/icon-192.png">' if self.is_standalone() else '') +
                     '<link rel="stylesheet" href="assets/layout.css?v=0.1.10.1">'
                     '<link rel="stylesheet" '
-                    'href="assets/styl.css?v=0.1.14">'
+                    'href="assets/styl.css?v=0.1.16-monitor">'
                     '<link rel="stylesheet" '
                     'href="assets/evidence.css?v=0.1.10.1">'
                     + (
@@ -540,12 +584,13 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/startup_check.js?v=0.1.14" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.16-monitor" defer></script>'
+                    + '<script src="assets/startup_check.js?v=0.1.16" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.15" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.16-monitor" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
-                    + '<script src="assets/navigace.js?v=0.1.14" '
+                    + '<script src="assets/navigace.js?v=0.1.16-monitor" '
                     'defer></script>'
                     + '<script src="assets/admins.js" defer></script>'
                     + ('<button type="button" data-rosap-logout>Odhlásit</button><script src="assets/pwa.js" defer></script>' if self.is_standalone() else '')
@@ -643,7 +688,7 @@ def make_handler(
 
             route = urlsplit(self.path).path
 
-            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory"):
+            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory", "/api/overview"):
 
                 self.send_json(
                     {"error": "Nenalezeno."}, 404
@@ -707,10 +752,21 @@ def make_handler(
                     return
 
                 if route == '/api/startup-check':
-                    if view != 'prehled' or self.is_standalone():
+                    if self.is_standalone() or (view != 'prehled' and (view not in ('lokality_a_servery','aplikace','nastaveni') or action not in ('identity_status','validate','save'))):
                         self.send_json({'error':'Pouze správce HA Ingress.'},403); return
                     try: self.send_json(startup_check.execute(data))
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
+                    return
+                if route == '/api/overview':
+                    if self.is_standalone() or view != 'prehled':
+                        self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
+                    try:
+                        if action == 'resources': result=overview.resources()
+                        elif action == 'backups': result={'backups':overview.backups()}
+                        elif action == 'download': result={'ticket':backup_tickets.issue(identity.user_id,data.get('slug'))}
+                        else: raise ValueError()
+                        self.send_json(result)
+                    except Exception: self.send_json({'error':'Údaje nebo záloha nejsou dostupné.'},400)
                     return
                 if route == '/api/mail-inventory':
                     if view != 'aplikace' or self.is_standalone() or action != 'read':

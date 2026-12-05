@@ -335,3 +335,5 @@ document.addEventListener("click", async event => {
             "Text je označen. Zkopírujte jej ručně.";
     }
 });
+// All disclosure panels start closed on entry, including browser history restoration.
+(()=>{function closePanels(){for(const d of document.querySelectorAll('.rosap-shell details[open]'))d.open=false;}document.addEventListener('rosap:page-changed',closePanels);window.addEventListener('pageshow',closePanels);closePanels();})();

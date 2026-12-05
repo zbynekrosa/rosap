@@ -63,7 +63,7 @@ def snapshot(identity, path=PATH):
     d=identity.identity.read()
     name=d.get('location_name')
     if not d.get('configured') or not isinstance(name,str) or not 1<=len(name.encode('utf-8'))<=120:
-        raise ValueError('Nejprve nastavte název a prefix lokality v Přehledu ROSAP.')
+        raise ValueError('Nejprve nastavte název a prefix lokality v panelu Identita místního serveru.')
     if path.parent.is_symlink() or path.is_symlink():
         raise ValueError('Nepovolený symbolický odkaz.')
     try:
@@ -84,9 +84,23 @@ def snapshot(identity, path=PATH):
     return {'inventory':inventory,'disabled':disabled}
 
 
+def identity_panel(view):
+    return f'''<section class="rosap-identity" data-identity-view="{view}">
+<div class="ri-head"><strong>Identita místního serveru</strong><span data-ri="state" role="status">Načítám…</span><button type="button" data-ri-action="toggle" aria-expanded="false">Nastavit lokalitu</button></div>
+<div data-ri="form" hidden><div class="ri-modes"><button type="button" data-ri-action="manual" aria-pressed="true">Ručně</button><button type="button" data-ri-action="yaml" aria-pressed="false">YAML</button><button type="button" data-ri-action="json" aria-pressed="false">JSON</button></div>
+<div data-ri="manual" class="ri-fields"><label>Název lokality<input data-ri="name" autocomplete="off"></label><label>Prefix lokality<input data-ri="prefix" autocomplete="off"></label></div>
+<label data-ri="code-wrap" hidden>Konfigurace identity<textarea data-ri="code" rows="4" spellcheck="false"></textarea></label>
+<div class="ri-actions"><button type="button" data-ri-action="validate">Ověřit</button><button type="button" class="ri-primary" data-ri-action="save">Uložit nastavení</button></div>
+<small>Jedna společná identita pro všechny záložky. Po prvním nastavení nelze prefix měnit bez migrace.</small></div><p data-ri="message" role="status"></p></section>'''
+
+
+def tabs(applications):
+    return '<div class="ri-tabs" aria-label="Aplikace a projekty"><button type="button" data-mi-tab="apps" aria-pressed="true">Aplikace</button><button type="button" data-mi-tab="mail" aria-pressed="false">Poštovní účty</button></div><section data-mi-panel="apps">'+applications+'</section><section data-mi-panel="mail" hidden>'+render()+'</section>'
+
+
 def render():
-    return '''<details class="rosap-card" id="mail-inventory"><summary>Poštovní účty – offline evidence</summary>
-<p>Pouze místní HA. Export obsahuje adresy, názvy a technické parametry, nikoli hesla nebo obsah pošty. Nejde o přenos přihlašovací konfigurace. Zakázané integrace nejsou v exportu. SMTP je evidováno podle adresy odesílatele, IMAP podle přihlašovací adresy; odlišné adresy nemusí označovat stejnou schránku.</p>
-<p><button type="button" data-mail="read">Načíst místní účty</button> <button type="button" data-mail="download" disabled>Stáhnout úplnou evidenci JSON</button></p>
-<p id="mi-status" role="status">Čeká na ruční načtení.</p><div style="overflow-x:auto"><table class="rosap-server-table"><thead><tr><th>Účet</th><th>Typ</th><th>Název</th><th>Server</th><th>Port</th><th>Šifrování</th><th>Ověření certifikátu</th></tr></thead><tbody id="mi-rows"></tbody></table></div>
-<p>Soubor nahrajte do ROSAP_web → Distribuce → Poštovní účty. Neposílejte jej veřejně; obsahuje adresy a názvy účtů.</p></details>'''
+    return '''<section class="rosap-mail" id="mail-inventory"><div class="ri-head"><h2>Poštovní účty</h2><span>Offline evidence · bez hesel</span></div>
+<div class="mi-metrics"><div><small>IMAP</small><strong id="mi-imap">—</strong></div><div><small>SMTP</small><strong id="mi-smtp">—</strong></div><div><small>Poslední načtení</small><strong id="mi-time">—</strong></div></div>
+<div class="ri-actions"><button type="button" class="ri-primary" data-mail="read">Načíst místní účty</button><button type="button" data-mail="download" disabled>Stáhnout JSON</button><label>Typ <select id="mi-filter"><option value="all">Všechny</option><option value="imap">IMAP</option><option value="smtp">SMTP</option></select></label><details class="mi-columns"><summary>Sloupce ▾</summary><div id="mi-columns"></div></details></div>
+<p id="mi-status" role="status">Čeká na načtení místní evidence.</p><div class="rosap-table-scroll"><table class="rosap-server-table"><thead id="mi-head"></thead><tbody id="mi-rows"></tbody></table></div>
+<details class="mi-help"><summary>Technické informace a postup exportu</summary><p>Export obsahuje adresy, názvy a technické parametry, nikoli hesla ani obsah pošty. Zakázané integrace nejsou v exportu. SMTP je evidováno podle adresy odesílatele, IMAP podle přihlašovací adresy. Odlišné adresy nemusí označovat stejnou schránku.</p><p>JSON nahrajte do ROSAP_web → Distribuce → Poštovní účty. Neposílejte jej veřejně.</p></details></section>'''
