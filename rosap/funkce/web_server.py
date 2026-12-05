@@ -38,6 +38,7 @@ from autorizace import Authorization, AuthorizationError
 VERSION = "0.1.18"
 import overview
 import mail_inventory
+import mail_web
 import private_sources
 import guest_install
 from startup_check import StartupCheck
@@ -601,7 +602,7 @@ def make_handler(
                     + '<script src="assets/overview.js?v=0.1.18" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
-                    + '<script src="assets/mail_inventory.js?v=0.1.18" defer></script>'
+                    + '<script src="assets/mail_inventory.js?v=0.1.19" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/navigace.js?v=0.1.18" '
@@ -783,10 +784,10 @@ def make_handler(
                     except Exception: self.send_json({'error':'Údaje nebo záloha nejsou dostupné.'},400)
                     return
                 if route == '/api/mail-inventory':
-                    if view != 'aplikace' or self.is_standalone() or action not in ('read','preview_import'):
+                    if view != 'aplikace' or self.is_standalone() or action not in ('read','preview_import','web_status','web_key','web_forget','web_list','web_download','web_upload'):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try:
-                        self.send_json(mail_inventory.snapshot(server_identity) if action == 'read' else mail_inventory.preview_import(server_identity,data.get('inventory')))
+                        self.send_json(mail_web.execute(server_identity,action,data) if action.startswith('web_') else mail_inventory.snapshot(server_identity) if action == 'read' else mail_inventory.preview_import(server_identity,data.get('inventory')))
                     except ValueError as exc: self.send_json({'error':str(exc)},400)
                     except Exception: self.send_json({'error':'Načtení evidence selhalo.'},400)
                     return

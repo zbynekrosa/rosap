@@ -195,3 +195,7 @@
 
 ## 0.1.10.2
 - Místní YAML konfigurace samostatného HTTPS přístupu a diagnostika certifikátů. Interní port 8449; mapování spravuje HA.
+
+
+### 0.1.19 – přímá evidence
+Ruční přenos evidence přes HTTPS na ROSAP Web 0.1.23, místní klíč, vyčištění náhledu a akce podrobnosti/skrytí. Bez hesel a bez změn integrací. Provozní ověření dosud neprovedeno.
