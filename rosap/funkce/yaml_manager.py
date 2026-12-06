@@ -316,7 +316,7 @@ class YamlManager:
                     text = path.read_text(encoding="utf-8")
                     data = validate_view(view, text)
                     if view == "synchronizace" and not data["cards"]:
-                        data["cards"] = [{"id":"remote_api", "type":"remote_api", "title":"API TEST", "columns":data["layout"]["columns"]}]
+                        data["cards"] = [{"id":"remote_api", "type":"remote_api", "title":"API – Aktuální připojení", "columns":data["layout"]["columns"]}]
                         text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
                     if view == "nastaveni":
                         old = next((c for c in data["cards"] if c["type"] == "settings_links" and c["title"] == "Nastavení platformy"), None)

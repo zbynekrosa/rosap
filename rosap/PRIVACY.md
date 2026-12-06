@@ -24,3 +24,6 @@ Nové mapování konfiguračního adresáře HA pouze pro čtení rozšiřuje p�
 
 ## Offline encrypted mail transfer 0.1.22
 Only local HA Ingress administrators may export supported mail credentials or initiate selected local Config Flows. Credentials and transfer passphrases are processed in memory; no plaintext credential export is written by ROSAP. HA stores created integrations using its standard storage. Local receipts retain account identifiers, source identity and status without passwords. Use trusted HTTPS, protect downloaded encrypted files and passphrases, and never distribute them through the public repository or ROSAP Web.
+
+## Modular API 0.1.31
+The optional remote API monitor sends the administrator-configured location identifier and authentication key to the selected HTTPS endpoint. It verifies TLS and does not follow redirects. Configuration is stored locally in `/data/remote-api.json` with restricted file permissions when saved; the key is not encrypted at rest. Monitoring is configurable and can be disabled. No contact data, internal documentation or integration packages are transferred by the modular manifest client. No mandatory remote server is configured.

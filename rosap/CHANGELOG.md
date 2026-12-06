@@ -1,3 +1,6 @@
+## 0.1.31 – modulární API
+- Import připojovacího JSON/YAML ROSAP Web, ruční URL, klíč a identita lokality. GET manifest, ověření identity, monitoring. Starší TEST zachován. Bez synchronizace dat.
+
 ## 0.1.30 – kompaktní tabulka API
 - Jednořádkový přehled, editace po výběru akce, minimální šířka tabulky a vodorovný posuv na úzkých displejích. Klíče a monitoring beze změny.
 
@@ -26,7 +29,7 @@
 ## 0.1.22 – šifrovaný offline přenos IMAP/SMTP (první provozní ověření)
 - Zachován kompaktní vzhled 0.1.21; nový výchozí zavřený banner v Aplikace a projekty → Poštovní účty.
 - Export jednotlivé adresy nebo všech aktivních podporovaných konfigurací, včetně hesel, pouze správce místního HA Ingress. AES-256-GCM, Scrypt N=131072/r=8/p=1, náhodná sůl a nonce, přenosové heslo minimálně 16 znaků. Soubor .rosapmail obsahuje Base64 šifrovaného formátu, ne prostý JSON. Nepublikovat na GitHub ani nenahrávat na ROSAP Web.
-- Náhled bez hesel, výběr řádků a potvrzení místní identity; standardní Config Flow podle schématu z JAKUBAK HA 2026.12.0. SMTP má povinné options a verify_ssl; IMAP vyžaduje heslo. Kontrola dynamického schématu před odesláním. Žádné přímé změny core.config_entries. Zachované účty, včetně zakázaných, se nepřepisují.
+- Náhled bez hesel, výběr řádků a potvrzení místní identity; standardní Config Flow podle schématu Home Assistant 2026.12.0. SMTP má povinné options a verify_ssl; IMAP vyžaduje heslo. Kontrola dynamického schématu před odesláním. Žádné přímé změny core.config_entries. Zachované účty, včetně zakázaných, se nepřepisují.
 - Po nejasném výsledku se další pokus stejného účtu zablokuje lokálním záznamem /data/mail_transfer_receipts.json bez hesel. Po ověřeném zamítnutí a ukončení formuláře lze znovu zkusit. Úmyslně bez automatického mazání záznamů. Původ při dalším šifrovaném exportu se zachová, pokud HA vrátí identifikátor vytvořené integrace; jinak je uvedena místní lokalita. Běžná evidence bez hesel zůstává beze změny. Pokročilé SMTP podintegrace, uživatelské entity a automatiky se nepřenášejí.
 - Podporovány IMAP TLS/993 a SMTP TLS/STARTTLS s ověřením certifikátu, známá schémata verze 1.1; neznámé parametry blokují export. Limit 200 konfigurací a přibližně 300 kB před Base64. Přenos pouze přes důvěryhodné HTTPS přihlášení HA. Neobsahuje vzdálené zadávání příkazů ani instalaci Guest/Web.
 - Lokálně ověřena syntaxe Python a JS, autentizované šifrování, odmítnutí změněného souboru a chybného hesla, modelové zakládání obou integrací, duplicitní a zakázané účty, blokování nejasného výsledku, ochrana cílové identity. Docker build ARM64, skutečný Core Config Flow s heslem a doručení zpráv dosud neověřeny. Nejprve přenést jedinou skutečnou adresu a prověřit IMAP/SMTP v HA. Žádný restart Core.

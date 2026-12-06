@@ -8,5 +8,5 @@ layout:
 cards:
 - id: remote_api
   type: remote_api
-  title: API TEST
+  title: API – Aktuální připojení
   columns: 2
