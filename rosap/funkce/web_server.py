@@ -27,6 +27,7 @@ from mistni_server import LocalServer
 from tailscale_analytics import TailscaleAnalytics
 from peer_monitor import PeerMonitor
 from evidence import UnifiedRegistry
+import operational_db
 from identita_serveru import ServerIdentity
 from evidence_ui import EvidenceUI
 from usporadani import (
@@ -35,7 +36,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.32"
+VERSION = "0.1.33"
 import overview
 import mail_inventory
 import mail_secure
@@ -480,7 +481,7 @@ def make_handler(
                         from panel_order import render_order
                         details = (server_identity.render() if server_identity else '') + local_server.render()
                         server_info='<details class="rosap-local-banner"><summary>Informace o serveru</summary>'+overview.server_summary(local_server, VERSION)+mail_inventory.identity_panel(view)+'<details><summary>Podrobné systémové údaje</summary>'+details+'</details></details>'
-                        items={'summary':server_info, **overview.panels(), 'startup':startup_check.render().replace('Kontrola prostředí a první spuštění</summary>','Historie a diagnostika místního serveru</summary>',1), 'more':'<details class="rosap-local-banner"><summary>Další funkce</summary><p>Uspořádání banerů je dostupné v nastavení aplikace.</p><a href="?view=nastaveni&amp;device='+device+'">Uspořádání rozhraní</a></details>'}
+                        items={'summary':server_info, **overview.panels(), 'database':operational_db.render(), 'startup':startup_check.render().replace('Kontrola prostředí a první spuštění</summary>','Historie a diagnostika místního serveru</summary>',1), 'more':'<details class="rosap-local-banner"><summary>Další funkce</summary><p>Uspořádání banerů je dostupné v nastavení aplikace.</p><a href="?view=nastaveni&amp;device='+device+'">Uspořádání rozhraní</a></details>'}
                         prefix='<section class="rosap-overview" data-overview>'+render_order(layout,'rosap.overview.panels',items,device)+'</section>'
                     else:
                         prefix=mail_inventory.identity_panel(view)
@@ -637,7 +638,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.32b">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.33">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -646,7 +647,7 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/overview.js?v=0.1.32b" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.33" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
                     + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
                     + '<script src="assets/mail_inventory.js?v=0.1.32b" defer></script>'
@@ -836,6 +837,7 @@ def make_handler(
                     try:
                         if action == 'resources': result=overview.resources()
                         elif action == 'backups': result={'backups':overview.backups()}
+                        elif action == 'db_backup': result={'filename':operational_db.STORE.backup()}
                         elif action == 'download': result={'ticket':backup_tickets.issue(identity.user_id,data.get('slug'))}
                         else: raise ValueError()
                         self.send_json(result)
@@ -1007,6 +1009,11 @@ def main():
     )
 
     manager.prepare()
+    try:
+        operational_db.STORE.prepare()
+    except (OSError, ValueError, __import__("sqlite3").Error):
+        print("ROSAP HA: migrace SQLite selhala; původní data zachována. Provozní zápisy zastaveny.", flush=True)
+        raise SystemExit(1) from None
 
     try:
         standalone = Standalone()

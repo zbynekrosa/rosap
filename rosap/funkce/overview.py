@@ -3,6 +3,7 @@ import json, os, re, time, secrets, math
 from threading import RLock
 from urllib.request import Request, build_opener
 from mistni_server import NoRedirect
+from operational_db import STORE, stamp
 
 SLUG = re.compile(r'[a-zA-Z0-9_-]{1,64}\Z')
 
@@ -27,6 +28,8 @@ def resources():
         try:
             d=data(path); result[key]={k:number(d.get(k)) for k in fields}
         except Exception: result[key]=None
+    if any(v is not None for v in result.values()):
+        STORE.append('resource_history',{'time':stamp(),**result},trim=True)
     return result
 
 def backups():

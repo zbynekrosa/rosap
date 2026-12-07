@@ -7,6 +7,7 @@ import sqlite3
 import uuid
 import re
 import os
+from operational_db import database_path, NAME
 
 TYPES = (
     "project",
@@ -110,7 +111,7 @@ class UnifiedRegistry:
         self.storage = Path(storage)
 
         self.database = (
-            self.storage / "rosap_unified.sqlite3"
+            self.storage / NAME
         )
 
     @contextmanager
@@ -134,6 +135,7 @@ class UnifiedRegistry:
         ):
             raise EvidenceError("Neplatna databaze.")
 
+        self.database = database_path(self.storage)
         db = sqlite3.connect(
             self.database,
             timeout=10,

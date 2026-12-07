@@ -4,6 +4,7 @@ import json
 import os
 import re
 import ssl
+import sqlite3
 import stat
 import tarfile
 import tempfile
@@ -17,9 +18,9 @@ from urllib.error import HTTPError, URLError
 import yaml
 from yaml_manager import StrictLoader
 import remote_api as api
+from operational_db import STORE
 
 ROOT = Path('/data/rosap-transfers')
-HISTORY = Path('/data/file-transfer-history.json')
 MAX = 32 * 1024 * 1024
 EXPANDED = 128 * 1024 * 1024
 HEX = re.compile(r'[a-f0-9]{64}\Z')
@@ -215,16 +216,11 @@ def multipart(fields,name,raw):
 
 
 def history():
-    if not HISTORY.exists(): return []
-    require(not HISTORY.is_symlink() and HISTORY.stat().st_size<=16*1024*1024,'Historie je nedostupná nebo příliš velká.')
-    v=json.loads(HISTORY.read_text()); require(isinstance(v,list) and len(v)<=10000 and all(isinstance(e,dict) for e in v),'Historie je poškozena.')
-    return v
-
+    return STORE.read('transfer_history')
 
 def record(c, action, start, result, error=None):
-    rows=history(); rows.append({'time':api.now(),'connection':c['name'],'action':action,'seconds':round(time.monotonic()-start,3),'ok':error is None,'error':error,'file':result.get('filename',''),'size':result.get('size',0),'sha256':result.get('sha256',''),'duplicate':result.get('duplicate',False),'source_url':c.get('url') if c.get('protocol')=='modular' else None,'source_location':c.get('location'),'target_location':result.get('target_location'),'connection_id':c['id'],'path':result.get('path'),'operation_result':result.get('operation_result'),'job_id':result.get('job_id'),'package':{k:result.get(k) for k in ('id','kind','project','project_name','version','origin_location','origin_location_id','revision','channel','created_utc','approved_utc','access','supported_operations','platforms','required_base_version','original_name','metadata_updated_utc')} if action=='files_download' and error is None else None})
-    require(len(rows)<=10000,'Historie dosáhla limitu; vyžaduje správu.')
-    api.save(HISTORY,rows)
+    event={'time':api.now(),'connection':c['name'],'action':action,'seconds':round(time.monotonic()-start,3),'ok':error is None,'error':error,'file':result.get('filename',''),'size':result.get('size',0),'sha256':result.get('sha256',''),'duplicate':result.get('duplicate',False),'source_url':c.get('url') if c.get('protocol')=='modular' else None,'source_location':c.get('location'),'target_location':result.get('target_location'),'connection_id':c['id'],'path':result.get('path'),'operation_result':result.get('operation_result'),'job_id':result.get('job_id'),'package':{k:result.get(k) for k in ('id','kind','project','project_name','version','origin_location','origin_location_id','revision','channel','created_utc','approved_utc','access','supported_operations','platforms','required_base_version','original_name','metadata_updated_utc')} if action=='files_download' and error is None else None}
+    STORE.append('transfer_history',event)
 
 
 def profile(data):
@@ -269,7 +265,7 @@ def export_runtime(c, kind, project):
 
 def local_rows(c):
     root=base_for(c); rows=[]
-    known={e.get('path'):e for e in history() if e.get('connection_id')==c['id'] and e.get('ok') and e.get('package') and e.get('path')}
+    known={e.get('path'):e for e in STORE.transfer_receipts(c['id']) if e.get('ok') and e.get('package') and e.get('path')}
     for category in ('downloads','exports','revisions'):
         folder=root/category
         if not folder.exists(): continue
@@ -390,7 +386,7 @@ def execute(action,data,identity):
             try: record(c,action,start,result,str(e))
             except Exception: pass
         raise
-    except (OSError,TypeError,KeyError,AttributeError):
+    except (OSError,TypeError,KeyError,AttributeError,sqlite3.Error):
         if c and action not in ('files_profile','files_list','files_local'):
             try: record(c,action,start,result,'Místní úložiště nebo odpověď nedostupná.')
             except Exception: pass

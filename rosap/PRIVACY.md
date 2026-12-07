@@ -1,3 +1,7 @@
+## Local operational SQLite (0.1.33)
+
+ROSAP HA stores the local registry, file-transfer receipts and package provenance, API availability transitions, startup version history, peer monitoring configuration, and bounded manually requested resource snapshots in `/data/evidence/rosap_ha.sqlite3`. No new outbound telemetry is introduced. These records may contain local paths, network addresses, identifiers and endpoint URLs. Treat the database and local backups as private operational data; they are not public source archives. File mode 0600 is used, not encryption at rest. Legacy database and JSON inputs remain unchanged for recovery, not active dual writes. Manual consistent local backup is available only to local HA Ingress administrators, and is not automatically sent anywhere. Existing account credentials, standalone authentication, mail data and HA Core database are not migrated. Historical notes below describe their respective releases.
+
 ## Optional file transfer (0.1.32)
 
 The revised release retains transfer receipts and provenance metadata in private local storage (up to 10,000 records, latest 200 displayed). No automatic publication. Only the existing restricted, explicitly confirmed Guest update pilot may initiate an installation operation; other packages remain download-only.
@@ -17,7 +21,7 @@ Existing features can process local HA inventory, administrator identities, netw
 
 Startup diagnostics use local Supervisor and HA Core APIs, and a temporary local write probe. No diagnostic results are sent to ROSAP servers. Location settings are stored locally.
 
-Local startup history stores up to 30 observed version records, timestamps and readiness outcomes in `/data/startup_history.json`. No personal identifiers or remote transmission are required by this history.
+Before 0.1.33, local startup history stored up to 30 observed version records, timestamps and readiness outcomes in `/data/startup_history.json`. No personal identifiers or remote transmission are required by this history.
 
 ## Offline evidence 0.1.15
 Nové mapování konfiguračního adresáře HA pouze pro čtení rozšiřuje přístup aplikace k citlivým lokálním datům. Exportér po výslovném požadavku ověřeného místního HA Ingress správce čte soubor config entries, ale vrací pouze typ, adresu, název, server, port, šifrování a ověření TLS plus identitu lokality a čas. Nevydává hesla, tokeny ani surový obsah souboru, nevytváří trvalou kopii a neodesílá data na web automaticky. JSON stáhne správce ručně; chraňte jej jako osobní údaje. Žádné změny integrací. Přístup do samostatné HTTPS aplikace k této operaci zakázán.

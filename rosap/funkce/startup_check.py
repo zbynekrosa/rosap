@@ -8,6 +8,8 @@ from urllib.request import Request, build_opener
 from mistni_server import NoRedirect
 from lokality import validate_location
 import yaml
+from operational_db import STORE
+import sqlite3
 
 class StartupCheck:
     def __init__(self, local, identity, version):
@@ -17,15 +19,11 @@ class StartupCheck:
         self.running = False
         self.version = version
         self.checked = None
-        self.history_file = Path("/data/startup_history.json")
         self.history = []
         self.history_error = False
         try:
-            if self.history_file.exists():
-                records = json.loads(self.history_file.read_text())
-                if not isinstance(records, list) or not all(isinstance(r, dict) for r in records): raise ValueError()
-                self.history = records[-30:]
-        except (OSError, ValueError):
+            self.history = STORE.read('startup_history')
+        except (OSError, ValueError, sqlite3.Error):
             self.history_error = True
 
     def record(self, rows):
@@ -42,18 +40,11 @@ class StartupCheck:
         else:
             record = dict(version=self.version, previous=previous.get('version') if previous else None, first_seen=self.checked, checked=self.checked, result=result)
             history = (self.history + [record])[-30:]
-        tmp = None
         try:
-            with tempfile.NamedTemporaryFile(mode='w', dir=self.history_file.parent, delete=False) as out:
-                tmp = out.name
-                json.dump(history, out, ensure_ascii=False)
-                out.flush(); os.fsync(out.fileno())
-            os.replace(tmp, self.history_file)
+            STORE.replace('startup_history',history)
             self.history = history
-        except OSError:
+        except (OSError, ValueError, sqlite3.Error):
             self.history_error = True
-        finally:
-            if tmp and os.path.exists(tmp): os.unlink(tmp)
 
     def start(self):
         with self.lock:

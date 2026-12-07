@@ -1,5 +1,5 @@
 name: ROSAP HA
-version: 0.1.32
+version: 0.1.33
 slug: rosap
 description: Application Manager for Home Assistant
 url: https://github.com/zbynekrosa/rosap
@@ -17,7 +17,7 @@ panel_icon: mdi:application-cog
 ports:
   8449/tcp: null
 ports_description:
-  8449/tcp: Samostatný HTTPS přístup ROSAP (volitelný)
+  8449/tcp: Samostatný HTTPS přístup ROSAP HA (volitelný)
 map:
 - type: homeassistant_config
   read_only: true

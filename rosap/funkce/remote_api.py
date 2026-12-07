@@ -7,6 +7,7 @@ from urllib.error import HTTPError, URLError
 import socket, uuid, datetime
 import yaml
 from html import escape
+from operational_db import STORE
 PATH=Path('/data/remote-api.json')
 LOCK=Lock()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -31,7 +32,6 @@ def config():
     except (OSError,ValueError): return {}
 
 STATE_LOCK=RLock()
-HISTORY_PATH=PATH.with_name('remote-api-history.json')
 STATES={}
 NEXT={}
 WAKE=Event()
@@ -45,9 +45,7 @@ def services():
     return []
 
 def history():
-    try:
-        v=json.loads(HISTORY_PATH.read_text()); return v[-200:] if isinstance(v,list) else []
-    except (OSError,ValueError): return []
+    return STORE.read('api_history')
 
 def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
 
@@ -93,9 +91,7 @@ def record(c,d,action):
         transition=(state=='offline' and not alerted) or (state=='online' and alerted)
         if transition:
             alerted=state=='offline'; notify=state
-            events=history(); events.append({'time':now(),'id':c['id'],'name':c['name'],'state':state,'message':message})
-            try: save(HISTORY_PATH,events[-200:])
-            except OSError: pass
+            STORE.append('api_history',{'time':now(),'id':c['id'],'name':c['name'],'state':state,'message':message},trim=True)
         STATES[c['id']]={'state':state,'failures':failures,'alerted':alerted,'checked':now(),'mono':time.monotonic(),'http':d.get('http'),'seconds':d.get('seconds'),'message':message}
     if notify: notification(c,notify)
 

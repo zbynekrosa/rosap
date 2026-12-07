@@ -1,3 +1,12 @@
+## 0.1.33 – ROSAP HA: jednotná provozní SQLite
+
+- Místní provozní databáze `/data/evidence/rosap_ha.sqlite3`: původní registry `items`, `servers`, `assignments`, historie souborových přenosů včetně metadat balíčků, historie změn dostupnosti API, historie spuštění, seznam monitorovaných serverů, ručně načtené statistiky. Vnořená metadata jsou zachována jako JSON v jednotlivých SQLite řádcích; vybraná pole přenosů jsou indexována. Žádné druhé aktivní JSON úložiště těchto evidencí.
+- Při prvním spuštění se původní databáze zkopíruje bezpečným SQLite backup API. Jednorázový transakční import původních čtyř JSON evidencí, kontrola počtů a integrity, migrační značky. Původní soubory zůstávají nedotčené jako záloha. Při chybě se provozní zápisy nespustí. Návrat na starou verzi po nových zápisech není zpětná synchronizace.
+- Přehled → Databáze ROSAP HA: tabulky, počty, velikosti podle dostupnosti dbstat, rychlá kontrola integrity a vazeb, historie migrace, ruční místní konzistentní SQLite záloha. Omezení: 30 ručních záloh, bez automatického mazání nebo obnovy. Provozní data nejsou zdrojový checkpoint.
+- Limity: přenosy 10 000 (bez tichého mazání), API výpadky/obnovení 200, historie verzí spuštění 30, monitorované servery 32, ruční statistické snímky 1 000. Balíčky se evidují prostřednictvím existujících úspěšných přenosů, vzdálený katalog zůstává autoritativní.
+- Identifikátory produktů `rosap_ha`, `rosap_guest`, `rosap_web`, `rosap_crm`, `rosap_re2shop`, `rosap_aukce`. Známé jednoznačné starší identifikátory položek registry se migrují při zachování UUID a vazeb. Kolize se neslučují automaticky. Technický Supervisor slug `rosap`, adresář doplňku a stávající kompatibilní API/protokolové identifikátory zůstávají kvůli kontinuitě instalace. Samostatný autentizační prostor se nemění.
+- Konfigurace YAML/JSON, klíče, autentizace, identity, instalační soubory a již existující poštovní funkce beze změny. Bez zásahu do systémové DB Home Assistantu, bez nové vzdálené služby, automatického uploadu, synchronizace databázových souborů či restartu Core. Skutečné nasazení na HA ještě neověřeno.
+
 ## 0.1.32 – ruční modulární distribuce a sjednocení vzhledu
 
 - Přepracovaný kandidát: tři hlavní záložky (Přehled, App / Projekty, Distribuce), místní přehled rozdělen do panelů, společná evidence App / Projektů. Metadata balíčků, zachování samostatných verzí a potvrzovaná aktualizace pouze podporovaného instalačního pilotu Guest; jiné formáty pouze ke stažení. Úplná konfigurace všech panelů a univerzální instalace nejsou dokončeny.

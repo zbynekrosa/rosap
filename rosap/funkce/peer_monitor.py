@@ -4,18 +4,17 @@ from pathlib import Path
 from threading import RLock, Thread, Event
 from html import escape
 from datetime import datetime, timezone
+from operational_db import STORE
 
 class PeerMonitor:
-    def __init__(self, local, identity, storage='/data/peer_inventory.json', options='/data/options.json'):
+    def __init__(self, local, identity, options='/data/options.json', store=STORE):
         self.local, self.identity = local, identity
-        self.path, self.options = Path(storage), Path(options)
+        self.store, self.options = store, Path(options)
         self.lock = RLock()
         self.wake = Event()
         self.rows = {}
         self.stamp = None
-        self.peers = []
-        if self.path.exists():
-            self.peers = self.validate(json.loads(self.path.read_text()))
+        self.peers = self.validate({'servery':self.store.read('peer_inventory')})
     def validate(self, data):
         if not isinstance(data, dict) or set(data) != {'servery'} or not isinstance(data['servery'], list) or len(data['servery']) > 32:
             raise ValueError('Očekáván seznam servery (max. 32).')
@@ -44,10 +43,7 @@ class PeerMonitor:
             # Reject aliases and anchors, limit structure before loading.
             if any(isinstance(t,(yaml.tokens.AliasToken,yaml.tokens.AnchorToken)) for t in yaml.scan(raw)): raise ValueError('YAML aliasy nejsou povoleny.')
             peers=self.validate(yaml.safe_load(raw))
-            self.path.parent.mkdir(parents=True,exist_ok=True)
-            tmp=self.path.with_suffix('.tmp')
-            with open(tmp,'w') as f: json.dump({'servery':peers},f,ensure_ascii=False); f.flush(); os.fsync(f.fileno())
-            os.replace(tmp,self.path); self.peers=peers; self.rows={}; self.stamp=None
+            self.store.replace('peer_inventory',peers); self.peers=peers; self.rows={}; self.stamp=None
             self.wake.set()
             return {'saved':True}
     def collect(self):
