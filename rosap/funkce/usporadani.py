@@ -602,18 +602,25 @@ class LayoutCatalog:
                 ],
             )
 
-        from panel_order import OVERVIEW, MAIL, APP_TABS
+        from panel_order import OVERVIEW, WORKSPACE_PANELS, DISTRIBUTION_LEFT, DISTRIBUTION_RIGHT
         cfg = self.manager.read(view)["data"]
-        add("rosap.view."+view+".cards", "Bannery – "+("Nastavení ROSAP HA" if view=="nastaveni" else cfg["title"]), [(c["id"],c["title"]) for c in cfg["cards"] if c.get("visible",True) and c["type"]!="local_details" and not (view=="nastaveni" and c["type"]=="settings_sync")])
+        if view not in ("aplikace","synchronizace"):
+            add("rosap.view."+view+".cards", "Bannery – "+("Nastavení ROSAP HA" if view=="nastaveni" else cfg["title"]), [(c["id"],c["title"]) for c in cfg["cards"] if c.get("visible",True) and c["type"]!="local_details" and not (view=="nastaveni" and c["type"]=="settings_sync")])
         if view == "prehled":
             add("rosap.overview.panels", "Přehled – rolovátka", OVERVIEW)
         if view == "aplikace":
-            add("rosap.application.tabs", "Podzáložky – Aplikace a projekty", APP_TABS)
-            add("rosap.mail.panels", "Poštovní účty – rolovátka", MAIL)
-            add("rosap.application.panels", "Aplikace – rolovátka", [("cards","Místní App / Projekty"),("private","Distribuční zdroje"),("packages","Dostupné a stažené balíčky")])
+            projects={"rosap_ha":"ROSAP HA"}
+            if self.registry is not None:
+                for item in self.registry.by_items():
+                    if item['state']!='archived' and any(x['authorization']=='local' for x in item['servers']): projects[item['technical_key']]=item['name']
+            add('rosap.workspace.tabs','Podzáložky místních App / Projektů',list(projects.items()))
+            for key,name in projects.items(): add('rosap.workspace.panels.'+key,name+' – banery',WORKSPACE_PANELS)
+        if view == 'synchronizace':
+            add('rosap.distribution.connections','Distribuce – připojení',DISTRIBUTION_LEFT)
+            add('rosap.distribution.transfers','Distribuce – přenosy',DISTRIBUTION_RIGHT)
 
 
-        if view in ("aplikace", "projekty"):
+        if view == "projekty":
 
             add(
                 "rosap.evidence.perspectives",

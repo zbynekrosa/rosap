@@ -36,13 +36,14 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.33"
+VERSION = "0.1.34"
 import overview
 import mail_inventory
 import mail_secure
 import mail_web
 import remote_api
 import file_transfer
+import project_workspace
 import mail_readiness
 import private_sources
 import guest_install
@@ -322,6 +323,7 @@ def make_handler(
                 return
 
             assets = {
+                '/assets/project_workspace.js': (ROOT/'grafika/project_workspace.js','application/javascript; charset=utf-8'),
                 '/assets/overview.js': (ROOT/'grafika/overview.js','application/javascript; charset=utf-8'),
                 "/assets/startup_check.js": (ROOT / "grafika/startup_check.js", "application/javascript; charset=utf-8"),
                 "/assets/admins.js": (ROOT / "grafika/admins.js", "application/javascript; charset=utf-8"),
@@ -462,9 +464,9 @@ def make_handler(
                     if not self.is_standalone():
                         start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
                         end = content.index('</main>', start)
-                        from panel_order import render_order
-                        apps = render_order(layout,'rosap.application.panels',{'cards':'<details class="rosap-local-banner"><summary>Místní App / Projekty</summary>'+content[start:end]+'</details>', 'private':private_sources.render(), 'packages':file_transfer.render('aplikace')},device)
-                        content = content[:start] + mail_inventory.tabs(apps,layout,device) + content[end:]
+                        selected = query.get('project', ['rosap_ha'])[0]
+                        body = project_workspace.render(registry, server_identity, selected, device, VERSION, layout)
+                        content = content[:start] + body + content[end:]
                     else:
                         content = content.replace("</main>", private_sources.render() + "</main>", 1)
 
@@ -481,14 +483,14 @@ def make_handler(
                         from panel_order import render_order
                         details = (server_identity.render() if server_identity else '') + local_server.render()
                         server_info='<details class="rosap-local-banner"><summary>Informace o serveru</summary>'+overview.server_summary(local_server, VERSION)+mail_inventory.identity_panel(view)+'<details><summary>Podrobné systémové údaje</summary>'+details+'</details></details>'
-                        items={'summary':server_info, **overview.panels(), 'database':operational_db.render(), 'startup':startup_check.render().replace('Kontrola prostředí a první spuštění</summary>','Historie a diagnostika místního serveru</summary>',1), 'more':'<details class="rosap-local-banner"><summary>Další funkce</summary><p>Uspořádání banerů je dostupné v nastavení aplikace.</p><a href="?view=nastaveni&amp;device='+device+'">Uspořádání rozhraní</a></details>'}
+                        items={'summary':server_info, **overview.panels(), 'startup':startup_check.render().replace('Kontrola prostředí a první spuštění</summary>','Historie a diagnostika místního serveru</summary>',1), 'more':'<details class="rosap-local-banner"><summary>Další funkce</summary><p>Uspořádání banerů je dostupné v nastavení aplikace.</p><a href="?view=nastaveni&amp;device='+device+'">Uspořádání rozhraní</a></details>'}
                         prefix='<section class="rosap-overview" data-overview>'+render_order(layout,'rosap.overview.panels',items,device)+'</section>'
                     else:
                         prefix=mail_inventory.identity_panel(view)
                     content = content[:start] + prefix + content[start:]
 
                 # Preserve existing routes; secondary functions remain opt-in in the UI.
-                if token and view in ("aplikace", "synchronizace", "prehled"):
+                if token and view == "prehled":
                     if view == "aplikace":
                         links = [("nastaveni", "Nastavení aplikace"), ("repozitare", "Distribuční repozitáře"), ("vyvojove_prostredi", "Vývojové prostředí"), ("domeny_a_webove_adresy", "Domény a webové adresy"), ("diagnostika", "Diagnostika"), ("samostatna_aplikace", "Samostatný přístup"), ("zabezpeceni", "Zabezpečení"), ("zalohovani", "Nastavení záloh")]
                         if standalone is not None and getattr(standalone, 'active', False): links.append(("spravci", "Správci samostatného přístupu"))
@@ -499,6 +501,11 @@ def make_handler(
                         content = content.replace('</main>',more+'</main>',1)
                     if view == "prehled":
                         content = content.replace('<main class="rosap-main">','<main class="rosap-main"><div class="rosap-settings-links"><span class="rosap-subtab active">Místní server</span><button type="button" disabled title="Vzdálené servery – budoucí API">+</button></div>',1)
+
+                if view == 'synchronizace' and token and not self.is_standalone():
+                    start = content.index('<main class="rosap-main">') + len('<main class="rosap-main">')
+                    end = content.index('</main>',start)
+                    content = content[:start] + project_workspace.distribution(device,registry,server_identity,layout) + content[end:]
 
                 # One page title above all panels, including application subnavigation.
                 if view:
@@ -573,7 +580,7 @@ def make_handler(
                         '</section>'
                     )
 
-                if view in ("nastaveni", "synchronizace"):
+                if view == "nastaveni":
                     content = content.replace("<!--ROSAP_REMOTE_API-->", ('<details class="rosap-local-banner" open><summary>Aktuální připojení</summary>'+remote_api.render(view)+'</details>' + file_transfer.render(view)) if token and not self.is_standalone() else "<p>Pouze správce HA Ingress.</p>", 1)
                     content = content.replace("<!--ROSAP_REMOTE_API-->", "")
                 if view == "nastaveni":
@@ -616,7 +623,11 @@ def make_handler(
                 )
 
                 if token and not self.is_standalone():
-                    content = content.replace('</header>', '<a data-ra-summary href="?view=synchronizace&amp;device='+device+'" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#aaa;font-size:13px;text-decoration:none;background:#000;padding:4px 8px" aria-live="polite">API – načítání</a></header>', 1).replace('<header class="rosap-top-header">','<header class="rosap-top-header" style="position:relative">',1)
+                    # Above the main navigation on every admin Ingress view; snapshot only.
+                    try: topology = project_workspace.diagram(server_identity, VERSION)
+                    except Exception: topology = '<details class="rw-topology"><summary>Schéma propojení</summary><p>Stav spojení nedostupný.</p></details>'
+                    content = content.replace('</header>', '</header>'+topology, 1)
+                    content = content.replace('</header>' , '<a data-ra-summary href="?view=synchronizace&amp;device='+device+'" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#aaa;font-size:13px;text-decoration:none;background:#000;padding:4px 8px" aria-live="polite">API – načítání</a></header>', 1).replace('<header class="rosap-top-header">','<header class="rosap-top-header" style="position:relative">',1)
 
                 page = (
                     '<!DOCTYPE html>' 
@@ -638,7 +649,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.33">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.34">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -647,9 +658,10 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/overview.js?v=0.1.33" defer></script>'
+                    + '<script src="assets/project_workspace.js?v=0.1.34" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.34" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
-                    + '<script src="assets/private_sources.js?v=0.1.14" defer></script>'
+                    + '<script src="assets/private_sources.js?v=0.1.34" defer></script>'
                     + '<script src="assets/mail_inventory.js?v=0.1.32b" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
@@ -751,7 +763,7 @@ def make_handler(
 
             route = urlsplit(self.path).path
 
-            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory", "/api/overview", "/api/remote-api"):
+            if route not in ("/api/editor", "/api/layout", "/api/peers", "/api/admins", "/api/private-sources", "/api/startup-check", "/api/mail-inventory", "/api/overview", "/api/remote-api", "/api/project-workspace"):
 
                 self.send_json(
                     {"error": "Nenalezeno."}, 404
@@ -821,7 +833,7 @@ def make_handler(
                     except Exception: self.send_json({'error':'Kontrola nebo konfigurace selhala. Ověřte údaje a neměňte existující prefix.'},400)
                     return
                 if route == '/api/remote-api':
-                    if self.is_standalone() or (action != 'summary' and view not in ('nastaveni', 'synchronizace') and not (view=='aplikace' and action in ('files_status','files_list','files_download','files_local','files_local_read','files_install_plan','files_install_stage','files_install_update'))):
+                    if self.is_standalone() or (action != 'summary' and view not in ('nastaveni', 'synchronizace') and not (view=='aplikace' and action in ('files_status','files_list','files_download','files_local','files_local_read','files_install_plan','files_install_stage','files_install_update','files_upload','files_export'))):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try:
                         if action == 'files_local_read':
@@ -831,8 +843,17 @@ def make_handler(
                     except ValueError as exc: self.send_json({'error':str(exc)},400)
                     except Exception: self.send_json({'error':'Operace API selhala.'},400)
                     return
+                if route == '/api/project-workspace':
+                    if self.is_standalone() or view != 'aplikace' or action != 'add':
+                        self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
+                    try:
+                        item = project_workspace.register(registry,server_identity,data.get('project'),data.get('name'),data.get('kind'))
+                        self.send_json({'project':item['technical_key'],'name':item['name']})
+                    except ValueError as exc: self.send_json({'error':str(exc)},400)
+                    except Exception: self.send_json({'error':'Uložení do evidence selhalo.'},400)
+                    return
                 if route == '/api/overview':
-                    if self.is_standalone() or view != 'prehled':
+                    if self.is_standalone() or (view != 'prehled' and not (view=='aplikace' and action=='db_backup')):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try:
                         if action == 'resources': result=overview.resources()
@@ -852,9 +873,17 @@ def make_handler(
                     except Exception: self.send_json({'error':'Načtení evidence selhalo.'},400)
                     return
                 if route == '/api/private-sources':
-                    if view != 'aplikace':
+                    if view not in ('aplikace','synchronizace'):
                         self.send_json({'error':'Nepovoleno'},403); return
                     try:
+                        if action in ('project_list','project_download','project_local_read'):
+                            if self.is_standalone() or view!='aplikace':
+                                self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
+                            if action=='project_local_read': self.send_data(private_sources.direct_read(data),mime='application/octet-stream')
+                            else: self.send_json(private_sources.execute(data))
+                            return
+                        if view=='synchronizace' and action not in ('list','parse','delete','validate','code','save','verify'):
+                            self.send_json({'error':'Operace patří do podzáložky projektu.'},403); return
                         if isinstance(action,str) and action.startswith('pilot_'):
                             if self.is_standalone():
                                 self.send_json({'error':'Instalace pouze přes HA Ingress.'},403); return

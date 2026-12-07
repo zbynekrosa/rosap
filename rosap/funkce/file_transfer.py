@@ -66,13 +66,17 @@ def base_for(c):
     return directory(ROOT / c['id'], True)
 
 
-def source_path(c, value, identity):
+def source_path(c, value, identity, project=None):
     require(isinstance(value,str) and 0<len(value)<=1024 and '\\' not in value, 'Neplatná zdrojová cesta.')
     p=Path(value)
     prefix=(getattr(identity,'data',None) or {}).get('prefix','')
     roots=[base_for(c)]
     if isinstance(prefix,str) and re.fullmatch(r'[a-z][a-z0-9_]{0,39}',prefix):
         roots.extend(Path(r)/(prefix+'_rosap_vyvoj') for r in ('/homeassistant','/config'))
+        if isinstance(project,str) and re.fullmatch(r'[a-z][a-z0-9_]{0,39}',project):
+            roots.extend(Path(r)/(prefix+'_'+project+'_vyvoj') for r in ('/homeassistant','/config'))
+        if project=='rosap_guest':
+            roots.extend(Path(r)/(prefix+'_guest_dashboard_editor') for r in ('/homeassistant','/config'))
     require(p.is_absolute() and '..' not in p.parts and any(p.is_relative_to(r) and p!=r for r in roots), 'Zdroj musí být v místním vývojovém adresáři nebo privátním úložišti tohoto připojení.')
     require(all(not x.startswith('.') for x in p.parts[1:]), 'Skryté soubory nejsou povoleny.')
     directory(p.parent)
@@ -177,6 +181,30 @@ def catalogue(c, modules):
     return out
 
 
+# Local opt-out only; the manifest and remote file grants remain authoritative.
+AREAS=('download_packages','download_documentation','upload_source','upload_checkpoint')
+def local_policy(c):
+    p=c.get('transfer_areas',{})
+    return {k:p.get(k,True) is True for k in AREAS} if isinstance(p,dict) else {k:False for k in AREAS}
+def permissions(c,mods):
+    d=mods.get('distribution',{}); u=mods.get('development_upload',{})
+    down=d.get('enabled') is True and 'list' in d.get('operations',[]) and 'download' in d.get('operations',[])
+    up=u.get('enabled') is True and 'upload' in u.get('operations',[])
+    remote={'download_packages':down,'download_documentation':down,'upload_source':up and 'source' in u.get('kinds',[]),'upload_checkpoint':up and 'checkpoint' in u.get('kinds',[])}
+    local=local_policy(c)
+    return {'remote':remote,'local':local,'effective':{k:remote[k] and local[k] for k in AREAS}}
+def area_for(row): return 'download_documentation' if row['kind']=='documentation' else 'download_packages'
+def row_project(row): return 'rosap_ha' if row.get('kind')=='documentation' else row.get('project')
+def profiles(c):
+    result=dict(c.get('transfer_profiles',{})) if isinstance(c.get('transfer_profiles'),dict) else {}
+    old=c.get('transfer',{})
+    if isinstance(old,dict) and old.get('project') and old['project'] not in result: result[old['project']]=old
+    return result
+
+def event_project(e):
+    meta=e.get('package') or {}
+    return row_project(meta) if meta else e.get('project')
+
 def store(c, row, raw, target):
     root=base_for(c); folder=root/'downloads'/relative_path(target)
     if row.get('kind')=='package': folder=folder/'packages'/row['sha256']
@@ -219,7 +247,7 @@ def history():
     return STORE.read('transfer_history')
 
 def record(c, action, start, result, error=None):
-    event={'time':api.now(),'connection':c['name'],'action':action,'seconds':round(time.monotonic()-start,3),'ok':error is None,'error':error,'file':result.get('filename',''),'size':result.get('size',0),'sha256':result.get('sha256',''),'duplicate':result.get('duplicate',False),'source_url':c.get('url') if c.get('protocol')=='modular' else None,'source_location':c.get('location'),'target_location':result.get('target_location'),'connection_id':c['id'],'path':result.get('path'),'operation_result':result.get('operation_result'),'job_id':result.get('job_id'),'package':{k:result.get(k) for k in ('id','kind','project','project_name','version','origin_location','origin_location_id','revision','channel','created_utc','approved_utc','access','supported_operations','platforms','required_base_version','original_name','metadata_updated_utc')} if action=='files_download' and error is None else None}
+    event={'time':api.now(),'connection':c['name'],'action':action,'seconds':round(time.monotonic()-start,3),'ok':error is None,'error':error,'file':result.get('filename',''),'size':result.get('size',0),'sha256':result.get('sha256',''),'duplicate':result.get('duplicate',False),'source_url':c.get('url') if c.get('protocol')=='modular' else None,'source_location':c.get('location'),'target_location':result.get('target_location'),'connection_id':c['id'],'path':result.get('path'),'operation_result':result.get('operation_result'),'project':result.get('project'),'version':result.get('version'),'job_id':result.get('job_id'),'package':{k:result.get(k) for k in ('id','kind','project','project_name','version','origin_location','origin_location_id','revision','channel','created_utc','approved_utc','access','supported_operations','platforms','required_base_version','original_name','metadata_updated_utc')} if action=='files_download' and error is None else None}
     STORE.append('transfer_history',event)
 
 
@@ -260,12 +288,23 @@ def export_runtime(c, kind, project):
         raw=Path(temp).read_bytes(); require(len(raw)<=MAX,'Archiv překročil limit.'); validate_archive(dest.name,raw); os.replace(temp,dest)
     finally:
         if os.path.exists(temp): os.unlink(temp)
-    return {'filename':dest.name,'path':str(dest),'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'version':version,'kind':kind}
+    return {'filename':dest.name,'path':str(dest),'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'version':version,'kind':kind,'project':project}
 
 
 def local_rows(c):
     root=base_for(c); rows=[]
-    known={e.get('path'):e for e in STORE.transfer_receipts(c['id']) if e.get('ok') and e.get('package') and e.get('path')}
+    known={}
+    for e in STORE.transfer_receipts(c['id']):
+        path=e.get('path'); meta=e.get('package') or {}
+        if not e.get('ok') or not path or not (meta or e.get('project')): continue
+        # An installation request must not replace the original download receipt.
+        if meta or not (known.get(path) or {}).get('package'): known[path]=e
+        if meta.get('kind')=='documentation' and valid_hash(e.get('sha256')):
+            try:
+                relative=Path(path).relative_to(root/'downloads')
+                backup=root/'revisions'/relative.parent/(e['sha256']+'-'+relative.name[:100])
+                if backup.is_relative_to(root/'revisions'): known[str(backup)]=e
+            except (ValueError,TypeError): pass
     for category in ('downloads','exports','revisions'):
         folder=root/category
         if not folder.exists(): continue
@@ -281,7 +320,7 @@ def local_rows(c):
                 row={'relative':str(f.relative_to(root)),'filename':name,'category':category,'size':size,'modified':f.stat().st_mtime}
                 event=known.get(str(f))
                 if event and valid_hash(event.get('sha256')):
-                    row.update(package=event['package'],sha256=event['sha256'],downloaded_at=event['time'],source_connection=event['connection'],source_location=event.get('source_location'),source_url=event.get('source_url'),target_location=event.get('target_location'),expected_size=event.get('size'),integrity='size_mismatch' if size!=event.get('size') else 'last_download_verified')
+                    row.update(package=event.get('package'),project=event_project(event),version=(event.get('package') or {}).get('version') or event.get('version'),sha256=event['sha256'],downloaded_at=event['time'],source_connection=event['connection'],source_location=event.get('source_location'),source_url=event.get('source_url'),target_location=event.get('target_location'),expected_size=event.get('size'),integrity='size_mismatch' if size!=event.get('size') else 'last_download_verified')
                 rows.append(row)
                 if len(rows)>1000: raise ValueError('Místní úložiště překročilo limit 1000 záznamů.')
     return sorted(rows,key=lambda x:x['modified'],reverse=True)
@@ -312,7 +351,7 @@ def guest_plan(c,data):
     out={'operation':'download_only','reason':'Pro tento balíček není dostupný ověřený instalační mechanismus.','installed_version':None}
     if meta.get('kind')!='package' or meta.get('project')!='rosap_guest' or meta.get('version')!=guest.VERSION or row.get('sha256')!=guest.SHA:
         return out,None
-    require(c.get('enabled',True),'Připojení je vypnuto.')
+    require(c.get('enabled',True) and local_policy(c)['download_packages'],'Připojení nebo oblast balíčků je vypnuta.')
     fresh=next((r for r in catalogue(c,manifest(c)) if r['id']==meta.get('id') and r['sha256']==row['sha256']),None)
     require(fresh is not None and fresh.get('kind')=='package' and fresh.get('project')=='rosap_guest' and fresh.get('version')==guest.VERSION,'Balíček již není povolen nebo nesouhlasí identita.')
     require('update' in fresh['supported_operations'],'Vzdálený správce nepovolil aktualizaci.')
@@ -331,8 +370,8 @@ def guest_plan(c,data):
 
 def execute(action,data,identity):
     if action=='files_status':
-        return {'connections':[{'id':c['id'],'name':c['name'],'location':c['location'],'profile':c.get('transfer',{}),'enabled':c.get('enabled',True)} for c in api.services() if c.get('protocol')=='modular'],'history':history()[-200:]}
-    require(action in ('files_profile','files_list','files_download','files_upload','files_export','files_local','files_install_plan','files_install_stage','files_install_update'),'Neznámá operace.')
+        return {'connections':[{'id':c['id'],'name':c['name'],'location':c['location'],'profile':c.get('transfer',{}),'profiles':profiles(c),'areas':local_policy(c),'enabled':c.get('enabled',True)} for c in api.services() if c.get('protocol')=='modular'],'history':[e for e in history() if not data.get('workspace_project') or event_project(e)==data['workspace_project']][-200:]}
+    require(action in ('files_profile','files_profile_project','files_policy','files_list','files_download','files_upload','files_export','files_local','files_install_plan','files_install_stage','files_install_update'),'Neznámá operace.')
     if not api.LOCK.acquire(False): raise ValueError('Jiný požadavek probíhá. Zkuste znovu.')
     start=time.monotonic(); result={}; c=None
     try:
@@ -340,6 +379,18 @@ def execute(action,data,identity):
             rows=api.services(); c=next((x for x in rows if x['id']==data.get('id') and x.get('protocol')=='modular'),None)
             require(c is not None,'Vyberte modulární připojení.')
             if action in ('files_list','files_download','files_upload'): require(c.get('enabled',True),'Připojení je vypnuté.')
+            if action=='files_policy':
+                area=data.get('areas'); require(isinstance(area,dict) and set(area)==set(AREAS) and all(type(v) is bool for v in area.values()),'Neplatná pravidla přenosů.')
+                api.save(api.PATH,{'services':[dict(x,transfer_areas=area) if x['id']==c['id'] else x for x in rows]}); return {'areas':area}
+            if action=='files_profile_project':
+                p=profile(data); key=p['project']; require(bool(key),'Vyberte projekt.')
+                saved=profiles(c); require(len(saved)<100 or key in saved,'Limit profilů.')
+                require(data.get('remove') is True or not any(x['id']!=c['id'] and key in profiles(x) for x in rows),'Projekt je přiřazen k jinému připojení. Nejprve odeberte původní přiřazení.')
+                if data.get('remove') is True: saved.pop(key,None)
+                else: saved[key]=p
+                # Replace only the old single-profile field; no dual active configurations.
+                legacy=c.get('transfer',{}); legacy=legacy if isinstance(legacy,dict) and not legacy.get('project') else {}
+                api.save(api.PATH,{'services':[dict(x,transfer=legacy,transfer_profiles=saved) if x['id']==c['id'] else x for x in rows]}); return {'profiles':saved}
             if action=='files_profile':
                 p=profile(data); api.save(api.PATH,{'services':[dict(x,transfer=p) if x['id']==c['id'] else x for x in rows]}); return {'profile':p}
         if action=='files_local': return {'rows':local_rows(c)}
@@ -353,48 +404,61 @@ def execute(action,data,identity):
             with guest.LOCK:
                 guest.execute({'action':'pilot_upload','blob':base64.b64encode(raw).decode('ascii')})
                 result=guest.execute({'action':'pilot_stage' if action=='files_install_stage' else 'pilot_update','confirm':guest.VERSION})
-            record(c,action,start,{'filename':Path(data['relative']).name,'sha256':guest.SHA,'size':len(raw),'target_location':(getattr(identity,'data',None) or {}).get('location_name') or None,'path':str(base_for(c)/relative_path(data['relative'])),'operation_result':result.get('message'),'job_id':result.get('job_id')})
+            record(c,action,start,{'filename':Path(data['relative']).name,'sha256':guest.SHA,'size':len(raw),'target_location':(getattr(identity,'data',None) or {}).get('location_name') or None,'path':str(base_for(c)/relative_path(data['relative'])),'operation_result':result.get('message'),'job_id':result.get('job_id'),'project':'rosap_guest','version':guest.VERSION})
             return result
         require(len(history())<10000 or action in ('files_profile','files_list'),'Historie dosáhla limitu; vyžaduje správu.')
         p=profile({k:data.get(k,'') for k in ('source','target','project','version','kind')})
         if action=='files_export':
+            require(not data.get('workspace_project') or p['project']==data['workspace_project'],'Neshoda projektu.')
             result=export_runtime(c,p['kind'],p['project']); record(c,action,start,result); return result
         if action in ('files_download','files_upload'): history()
         mods=manifest(c)
+        rights=permissions(c,mods); effective=rights['effective']
         if action=='files_list':
             d=mods.get('distribution',{}); u=mods.get('development_upload',{})
-            return {'files':catalogue(c,mods) if d.get('enabled') is True else [],'projects':u.get('projects',[]) if u.get('enabled') is True else [],'download_enabled':d.get('enabled') is True,'upload_enabled':u.get('enabled') is True}
+            files=catalogue(c,mods) if any(effective[k] for k in ('download_packages','download_documentation')) else []
+            files=[r for r in files if effective[area_for(r)] and (not data.get('workspace_project') or row_project(r)==data['workspace_project'])]
+            return {'files':files,'projects':u.get('projects',[]) if any(effective[k] for k in ('upload_source','upload_checkpoint')) else [],'download_enabled':any(effective[k] for k in ('download_packages','download_documentation')),'upload_enabled':any(effective[k] for k in ('upload_source','upload_checkpoint')),'permissions':rights}
         if action=='files_download':
             capability(mods,'distribution','download'); row=next((r for r in catalogue(c,mods) if r['id']==data.get('file_id') and r['sha256']==data.get('sha256')),None)
             require(row is not None,'Soubor byl změněn nebo již není povolen. Obnovte seznam.')
+            require(effective[area_for(row)],'Oblast přenosu je místně nebo vzdáleně zakázána.')
+            require(not data.get('workspace_project') or row_project(row)==data['workspace_project'],'Soubor nepatří vybranému projektu.')
             raw,h=request(c,'distribution','download',{'file_id':row['id'],'sha256':row['sha256']},limit=row['size'])
             require(len(raw)==row['size'] and h.get('x-rosap-sha256')==row['sha256'] and h.get('content-length')==str(row['size']) and hashlib.sha256(raw).hexdigest()==row['sha256'],'Neshoda velikosti nebo SHA-256.')
             path,duplicate=store(c,row,raw,p['target']); result=dict(row,path=path,duplicate=duplicate,target_location=(getattr(identity,'data',None) or {}).get('location_name') or None)
         else:
             u=capability(mods,'development_upload','upload')
+            require(effective.get('upload_'+p['kind'],False),'Oblast nahrávání je zakázána.')
+            require(not data.get('workspace_project') or p['project']==data['workspace_project'],'Neshoda projektu.')
             require(p['project'] in u.get('projects',[]) and p['kind'] in u.get('kinds',[]) and VERSION.fullmatch(p['version']),'Projekt, typ nebo verze nejsou povoleny.')
             require(data.get('confirmed') is True,'Potvrďte kontrolu citlivých údajů.')
-            name,raw=source_path(c,p['source'],identity); validate_archive(name,raw); digest=hashlib.sha256(raw).hexdigest()
+            name,raw=source_path(c,p['source'],identity,p['project']); validate_archive(name,raw); digest=hashlib.sha256(raw).hexdigest()
             require(type(u.get('max_file_bytes')) is int and len(raw)<=u['max_file_bytes'],'Soubor překračuje limit serveru.')
             payload,ct=multipart({'app_project':p['project'],'archive_kind':p['kind'],'version':p['version'],'revision':'','sha256':digest},name,raw)
             v=json_request(c,'development_upload','upload',payload=payload,content_type=ct)
             require(v.get('module')=='development_upload' and v.get('stored') is True and v.get('sha256')==digest and v.get('size')==len(raw) and isinstance(v.get('id'),str) and re.fullmatch('[a-f0-9]{32}',v['id']) and type(v.get('duplicate')) is bool,'Server nepotvrdil integritu. Před opakováním ověřte evidenci.')
-            result={'filename':name,'sha256':digest,'size':len(raw),'id':v['id'],'duplicate':v['duplicate']}
+            result={'filename':name,'sha256':digest,'size':len(raw),'id':v['id'],'duplicate':v['duplicate'],'project':p['project'],'version':p['version']}
         record(c,action,start,result); return result
     except ValueError as e:
-        if c and action not in ('files_profile','files_list','files_local'):
+        if c and action in ('files_download','files_upload','files_export','files_install_stage','files_install_update'):
+            if data.get('workspace_project') and isinstance(data['workspace_project'],str): result.setdefault('project',data['workspace_project'])
             try: record(c,action,start,result,str(e))
             except Exception: pass
         raise
     except (OSError,TypeError,KeyError,AttributeError,sqlite3.Error):
-        if c and action not in ('files_profile','files_list','files_local'):
+        if c and action in ('files_download','files_upload','files_export','files_install_stage','files_install_update'):
+            if data.get('workspace_project') and isinstance(data['workspace_project'],str): result.setdefault('project',data['workspace_project'])
             try: record(c,action,start,result,'Místní úložiště nebo odpověď nedostupná.')
             except Exception: pass
         raise ValueError('Místní úložiště nebo odpověď nedostupná. Ověřte výsledek před opakováním.') from None
     finally: api.LOCK.release()
 
 
-def render(view="synchronizace"):
+def render(view="synchronizace", project=None, configuration=False):
+    if project is not None or configuration:
+        from project_workspace import render_transfer
+        return render_transfer(project,configuration)
     mode="packages" if view=="aplikace" else "transfer"
     html= '''<details class="rosap-local-banner" id="file-transfers"><summary>Distribuce a přenos souborů</summary><p>Ruční přenos přes uložené modulární HTTPS připojení. Bez automatické instalace a bez zápisu do konfigurace HA.</p><label>Připojení <select data-ft="connection"></select></label> <button type="button" data-ft-act="refresh">Obnovit připojení</button> <button type="button" data-ft-act="list">Načíst povolené soubory a projekty</button><p data-ft="status" role="status">Načtěte nabídku.</p><details class="rosap-local-banner"><summary>Stahování souborů</summary><label>Cílový podadresář v privátním úložišti <input data-ft="target" placeholder="documentation"></label><p>Kořen: /data/rosap-transfers/ID připojení/downloads/. Původní obsah se zálohuje při změně.</p><div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>App / Projekt / soubor</th><th>Typ</th><th>Verze</th><th>Původ</th><th>Velikost</th><th>Akce</th></tr></thead><tbody data-ft="files"></tbody></table></div></details><details class="rosap-local-banner"><summary>Nahrávání zdrojů a checkpointů</summary><div class="ft-fields"><label>Zdrojová cesta <input data-ft="source" placeholder="Úplná cesta k archivu"></label><label>App / Projekt <select data-ft="project"></select></label><label>Verze <input data-ft="version" placeholder="0.0.1"></label><label>Typ <select data-ft="kind"><option value="source">Zdrojové kódy</option><option value="checkpoint">Checkpoint</option></select></label></div><p>Pouze archivy z privátního úložiště připojení nebo místního vývojového adresáře. Nahrání neznamená publikaci.</p><label><input type="checkbox" data-ft="confirm"> Ověřil jsem, že archiv neobsahuje klíče, hesla ani citlivé provozní údaje.</label><p><button type="button" data-ft-act="upload">Nahrát přes API</button> <button type="button" data-ft-act="export">Vytvořit archiv běžících zdrojů</button></p><p>Checkpoint je snímek zdrojů aplikace, nikoliv záloha provozních dat.</p></details><details class="rosap-local-banner"><summary>Nastavení cest a metadat (YAML / JSON)</summary><button type="button" data-ft-act="code">Načíst z formuláře</button><textarea data-ft="code" rows="6" spellcheck="false"></textarea><button type="button" data-ft-act="profile">Uložit nastavení z formuláře</button> <button type="button" data-ft-act="import">Uložit JSON/YAML</button><p>Jedno ruční nastavení pro každé připojení. Automatické přenosy nejsou aktivní.</p></details><details class="rosap-local-banner"><summary>Místní soubory a revize</summary><button type="button" data-ft-act="local">Načíst místní soubory</button><div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Soubor</th><th>Typ</th><th>Velikost</th><th>Akce</th></tr></thead><tbody data-ft="local"></tbody></table></div></details><div data-ft="history-slot"></div><details class="rosap-local-banner" data-ft-history><summary>Historie přenosů</summary><button type="button" data-ft="history-pin" hidden>Připnout</button><div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr><th>Čas</th><th>Připojení</th><th>Operace</th><th>Soubor</th><th>Velikost</th><th>Čas (s)</th><th>Výsledek</th></tr></thead><tbody data-ft="history"></tbody></table></div></details><details class="rosap-local-banner" data-ft="more" hidden><summary>Další funkce (1)</summary></details></details>'''
 

@@ -1,3 +1,11 @@
+## 0.1.34 – pracovní prostory projektů a distribuce
+
+- Globální schéma propojení před hlavní navigací v administraci HA Ingress. Zobrazuje místní identitu, SQLite a poslední ověřený kontakt připojení, nikoli potvrzení identity vzdálené aplikace.
+- App / Projekty: pouze podzáložky evidovaných místních projektů, ROSAP HA automaticky přiřazen k nastavené místní identitě; přidání přes + ručně nebo z povoleného katalogu. Přidání neznamená instalaci. Databázový panel přesunut do ROSAP HA.
+- Distribuce: dvě poloviny Připojení a Distribuce a synchronizace dat. Výběr oblastí omezuje vzdálená oprávnění; výchozí kompatibilita zachována. Profily projektů a přímé HTTPS zdroje se konfigurují zde. Pracovní přenosy jsou v podzáložkách projektů.
+- Neveřejný upload zdrojů a checkpointů podle oprávnění Web API; přímý upload instalačních balíčků a dokumentace není podporován. Společná dokumentace se zobrazuje v ROSAP HA. Obecné instalace a automatická synchronizace nejsou implementovány; pouze stávající omezený pilot Guest. Přímé HTTPS zdroje vyžadují SHA-256 a nepodporují přesměrování.
+- Existující SQLite schéma a poštovní moduly zachovány, žádná změna Supervisor slug. Historie využívá stejnou databázi, konfigurace připojení zůstává privátní. Prázdný panel historie lze přesunout do Dalších funkcí; obecné připínání všech panelů není dokončeno. Starší nejednoznačně označené soubory zůstávají k ruční kontrole. Žádné automatické zveřejnění ani restart Core.
+
 ## 0.1.33 – ROSAP HA: jednotná provozní SQLite
 
 - Místní provozní databáze `/data/evidence/rosap_ha.sqlite3`: původní registry `items`, `servers`, `assignments`, historie souborových přenosů včetně metadat balíčků, historie změn dostupnosti API, historie spuštění, seznam monitorovaných serverů, ručně načtené statistiky. Vnořená metadata jsou zachována jako JSON v jednotlivých SQLite řádcích; vybraná pole přenosů jsou indexována. Žádné druhé aktivní JSON úložiště těchto evidencí.

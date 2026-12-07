@@ -198,7 +198,8 @@ def execute(action,data):
             if type(interval) is not int or not 60<=interval<=3600: raise ValueError('Interval 60–3600 s.')
             if type(data.get('enabled')) is not bool or type(data.get('notify')) is not bool: raise ValueError('Neplatné nastavení monitoringu.')
             ident=ident or uuid.uuid4().hex
-            new=dict(transfer=cfg.get('transfer',{}) if cfg and url==cfg['url'] and location==cfg.get('location') and protocol==cfg.get('protocol') else {},id=ident,name=name,url=url,key=key,protocol=protocol,location=location,limit=limit,interval=interval,enabled=data['enabled'],notify=data['notify'])
+            same=cfg and url==cfg['url'] and location==cfg.get('location') and protocol==cfg.get('protocol')
+            new=dict(transfer=cfg.get('transfer',{}) if same else {},transfer_profiles=cfg.get('transfer_profiles',{}) if same else {},transfer_areas=cfg.get('transfer_areas',{}) if same else {},id=ident,name=name,url=url,key=key,protocol=protocol,location=location,limit=limit,interval=interval,enabled=data['enabled'],notify=data['notify'])
             save(PATH,{'services':[x for x in rows if x['id']!=ident]+[new]}); STATES.pop(ident,None); NEXT.pop(ident,None); WAKE.set(); return snapshot()
         if action not in ('get','post') or cfg is None: raise ValueError('Nejprve uložte připojení.')
     if not LOCK.acquire(False): raise ValueError('Jiný požadavek již probíhá. Zkuste znovu.')

@@ -58,7 +58,7 @@ def encode(row): return json.dumps(row,ensure_ascii=False,allow_nan=False,separa
 def fields(row):
     package=row.get('package') or {}
     if not isinstance(package,dict): package={}
-    return (row.get('time') or row.get('checked') or row.get('first_seen'),row.get('connection_id') or row.get('id'),row.get('prefix'),row.get('action'),row.get('path'),row.get('sha256'),package.get('project'),package.get('version'),encode(row))
+    return (row.get('time') or row.get('checked') or row.get('first_seen'),row.get('connection_id') or row.get('id'),row.get('prefix'),row.get('action'),row.get('path'),row.get('sha256'),package.get('project') or row.get('project'),package.get('version') or row.get('version'),encode(row))
 
 class Store:
     def __init__(self,storage=STORAGE): self.storage=Path(storage); self.ready=False
