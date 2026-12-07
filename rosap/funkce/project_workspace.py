@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from evidence import valid_key, valid_name
 import sqlite3
 import operational_db
+import data_catalog
 import remote_api
 import file_transfer
 import private_sources
@@ -82,14 +83,14 @@ def render(registry, identity, selected, device, version, layout=None):
 
 def distribution(device,registry=None,identity=None,layout=None):
     from panel_order import render_order
-    left_panels={'current':banner('Aktuální připojení',connection_panel(),True), 'locations':banner('App / Projekt / Lokality','<p><a href="'+link('lokality_a_servery',device)+'">Evidence serverů a lokalit</a></p>'), 'diagnostics':banner('Diagnostika spojení','<button type="button" data-rwc-refresh>Obnovit diagnostiku</button>'+table_conn_history()), 'more':banner('Další funkce','<p><a href="'+link('repozitare',device)+'">Distribuční repozitáře</a></p><p><a href="'+link('domeny_a_webove_adresy',device)+'">Domény a webové adresy</a></p>')}
+    left_panels={'data_sources':banner('Databázová připojení',data_catalog.render(identity)), 'current':banner('API připojení',connection_panel(),True), 'locations':banner('App / Projekt / Lokality','<p><a href="'+link('lokality_a_servery',device)+'">Evidence serverů a lokalit</a></p>'), 'diagnostics':banner('Diagnostika spojení','<button type="button" data-rwc-refresh>Obnovit diagnostiku</button>'+table_conn_history()), 'more':banner('Další funkce','<p><a href="'+link('repozitare',device)+'">Distribuční repozitáře</a></p><p><a href="'+link('domeny_a_webove_adresy',device)+'">Domény a webové adresy</a></p>')}
     left=render_order(layout,'rosap.distribution.connections',left_panels,device)
     choices={'rosap_ha':'ROSAP HA'}
     try: choices.update({i['technical_key']:i['name'] for i in local_projects(registry,identity)})
     except (ValueError,OSError,RuntimeError,sqlite3.Error): pass
     options=''.join('<option value="'+h(k)+'">'+h(v)+'</option>' for k,v in choices.items())
     right=render_transfer(None,True,layout,device).replace('<select data-rwf="project"></select>','<select data-rwf="project">'+options+'</select>',1)
-    return '<section class="rw-distribution"><div class="rw-column"><h3>Připojení</h3>'+left+'</div><div class="rw-column"><h3>Distribuce a synchronizace dat</h3>'+right+'</div></section>'
+    return '<section class="rw-distribution"><div class="rw-column"><h3>Připojení</h3>'+left+'</div><div class="rw-column"><h3>Distribuce a synchronizace dat</h3>'+banner('Zpřístupnění dat / vzdálený katalog',data_catalog.remote_panel())+right+'</div></section>'
 
 
 def table(headers, marker):

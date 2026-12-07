@@ -36,7 +36,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.34"
+VERSION = "0.1.35"
 import overview
 import mail_inventory
 import mail_secure
@@ -44,6 +44,7 @@ import mail_web
 import remote_api
 import file_transfer
 import project_workspace
+import data_catalog
 import mail_readiness
 import private_sources
 import guest_install
@@ -649,7 +650,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.34">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.35">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -658,10 +659,10 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/project_workspace.js?v=0.1.34" defer></script>'
-                    + '<script src="assets/overview.js?v=0.1.34" defer></script>'
+                    + '<script src="assets/project_workspace.js?v=0.1.35" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.35" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
-                    + '<script src="assets/private_sources.js?v=0.1.34" defer></script>'
+                    + '<script src="assets/private_sources.js?v=0.1.35" defer></script>'
                     + '<script src="assets/mail_inventory.js?v=0.1.32b" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'
@@ -836,7 +837,9 @@ def make_handler(
                     if self.is_standalone() or (action != 'summary' and view not in ('nastaveni', 'synchronizace') and not (view=='aplikace' and action in ('files_status','files_list','files_download','files_local','files_local_read','files_install_plan','files_install_stage','files_install_update','files_upload','files_export'))):
                         self.send_json({'error':'Pouze místní správce HA Ingress.'},403); return
                     try:
-                        if action == 'files_local_read':
+                        if action == 'data_catalog':
+                            self.send_json(data_catalog.remote(data.get('id')))
+                        elif action == 'files_local_read':
                             self.send_data(file_transfer.local_read(data),mime='application/octet-stream')
                         else:
                             self.send_json(file_transfer.execute(action,data,server_identity) if isinstance(action,str) and action.startswith("files_") else remote_api.execute(action,data))

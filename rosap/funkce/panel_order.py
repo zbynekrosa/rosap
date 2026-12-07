@@ -9,5 +9,5 @@ def render_order(layout,group,items,device):
     return ''.join(items[k] for k in ordered(layout,group,items,device))
 
 WORKSPACE_PANELS=[('info','Základní informace'),('versions','Verze a instalace'),('sources','Zdrojové kódy a checkpointy'),('docs','Dokumentace a historie'),('database','Databáze a datová úložiště'),('history','Historie přenosů a aktualizací'),('more','Další funkce')]
-DISTRIBUTION_LEFT=[('current','Aktuální připojení'),('locations','App / Projekt / Lokality'),('diagnostics','Diagnostika spojení'),('more','Další funkce')]
+DISTRIBUTION_LEFT=[('data_sources','Databázová připojení'),('current','API připojení'),('locations','App / Projekt / Lokality'),('diagnostics','Diagnostika spojení'),('more','Další funkce')]
 DISTRIBUTION_RIGHT=[('sync','Synchronizace dat'),('packages','Distribuční balíčky'),('history','Historie přenosů'),('more','Další funkce')]

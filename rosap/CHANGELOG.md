@@ -1,3 +1,7 @@
+## 0.1.35 – datový katalog, etapa 1
+
+Lokální inventura SQLite pouze pro čtení; volitelné načtení autorizovaného vzdáleného katalogu přes existující HTTPS API. Žádné zpřístupnění místní databáze, zápis dat ani automatická synchronizace. Další databáze a externí zařízení vyžadují adaptér.
+
 ## 0.1.34 – pracovní prostory projektů a distribuce
 
 - Globální schéma propojení před hlavní navigací v administraci HA Ingress. Zobrazuje místní identitu, SQLite a poslední ověřený kontakt připojení, nikoli potvrzení identity vzdálené aplikace.
