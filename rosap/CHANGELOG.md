@@ -1,3 +1,7 @@
+## 0.1.37 – katalog a náhled mapování
+
+Přehled datových zdrojů a detail tabulek odděleny, povolení vlastních dat odděleno od vzdáleného katalogu. Po úspěšném načtení se ověřená identita zobrazuje v přehledu a výběru připojení. Náhled mapování vzdálených polí a místních sloupců pouze v prohlížeči; bez uložení, přenosu hodnot či zápisu. Další zdroje vyžadují adaptér.
+
 ## 0.1.36 – oprava načítání katalogu
 
 Obsluha katalogu se inicializuje také po změně záložky; prázdný výběr zobrazí hlášení. Bez změny oprávnění nebo databází.
