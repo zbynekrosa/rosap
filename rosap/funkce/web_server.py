@@ -36,7 +36,7 @@ from usporadani import (
 )
 from autorizace import Authorization, AuthorizationError
 
-VERSION = "0.1.35"
+VERSION = "0.1.36"
 import overview
 import mail_inventory
 import mail_secure
@@ -650,7 +650,7 @@ def make_handler(
                         'href="assets/editor.css?v=0.1.10.1">'""
                     )
                     + 
-                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.35">'
+                    '<link rel="stylesheet" href="assets/styl.css?v=0.1.36">'
                     '</head>'
                     f'<body data-device="{device}">'
                     + content +
@@ -659,10 +659,10 @@ def make_handler(
                         'defer></script>'
                         if enable_editor else ""
                     )
-                    + '<script src="assets/project_workspace.js?v=0.1.35" defer></script>'
-                    + '<script src="assets/overview.js?v=0.1.35" defer></script>'
+                    + '<script src="assets/project_workspace.js?v=0.1.36" defer></script>'
+                    + '<script src="assets/overview.js?v=0.1.36" defer></script>'
                     + '<script src="assets/startup_check.js?v=0.1.18" defer></script>'
-                    + '<script src="assets/private_sources.js?v=0.1.35" defer></script>'
+                    + '<script src="assets/private_sources.js?v=0.1.36" defer></script>'
                     + '<script src="assets/mail_inventory.js?v=0.1.32b" defer></script>'
                     + '<script src="assets/peer_monitor.js?v=0.1.10.1" defer></script>'
                     + '<script src="assets/layout.js?v=0.1.10.1" defer></script>'

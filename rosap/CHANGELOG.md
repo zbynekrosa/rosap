@@ -1,3 +1,7 @@
+## 0.1.36 – oprava načítání katalogu
+
+Obsluha katalogu se inicializuje také po změně záložky; prázdný výběr zobrazí hlášení. Bez změny oprávnění nebo databází.
+
 ## 0.1.35 – datový katalog, etapa 1
 
 Lokální inventura SQLite pouze pro čtení; volitelné načtení autorizovaného vzdáleného katalogu přes existující HTTPS API. Žádné zpřístupnění místní databáze, zápis dat ani automatická synchronizace. Další databáze a externí zařízení vyžadují adaptér.
