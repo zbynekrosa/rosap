@@ -234,94 +234,24 @@ class EvidenceUI:
         )
 
     def render_by_items(self, device):
-
-        items = self.ordered(
-            "rosap.evidence.items",
-            self.registry.by_items(),
-            device,
-        )
-
-        output = []
-
+        items = self.ordered("rosap.evidence.items", self.registry.by_items(), device)
+        cols = self.columns(device)
+        environments = {"ha_os": "Home Assistant", "linux": "Linux", "external": "Externí platforma", "other": "Ostatní"}
+        output = ['<div class="rosap-table-scroll"><table class="rosap-server-table"><thead><tr>']
+        output += [f'<th>{h(COLUMN_LABELS[k])}</th>' for k in cols]
+        output += ['<th>Platforma</th><th>Lokality</th><th>Akce</th></tr></thead><tbody data-layout-group="rosap.evidence.items">']
         for item in items:
-
-            group = (
-                "rosap.evidence.item."
-                + item["id"]
-                + ".servers"
-            )
-
-            servers = self.ordered(
-                group,
-                item["servers"],
-                device,
-            )
-
-            kind = TYPE_LABELS.get(
-                item["item_type"],
-                "Ostatní",
-            )
-
-            mode = MODE_LABELS.get(
-                item["mode"],
-                "Neznámý",
-            )
-
-            state = STATE_LABELS.get(
-                item["state"],
-                "Neznámý",
-            )
-
-            server_rows = "".join(
-                '<div class="rosap-assigned-server" '
-                f'data-layout-item="{h(server["id"])}">'
-                f'{h(server["name"])}'
-                '</div>'
-                for server in servers
-            )
-
-            if not server_rows:
-                server_rows = "Bez přiřazení"
-
-            output.append(
-                '<details class="rosap-evidence-group" '
-                f'data-layout-item="{h(item["id"])}">'
-                '<summary>'
-                '<strong class="rosap-item-name">'
-                f'{h(item["name"])}</strong>'
-                '<span class="rosap-item-type">'
-                f'{h(kind)}</span>'
-                '<span class="rosap-count">'
-                f'{len(servers)}'
-                '</span>'
-                '</summary>'
-                '<div class="rosap-evidence-content">'
-                '<div class="rosap-evidence-detail">'
-                f'<span>Typ</span><strong>{h(kind)}</strong>'
-                f'<span>Stav</span><strong>{h(state)}</strong>'
-                f'<span>Režim</span><strong>{h(mode)}</strong>'
-                '<span>Servery</span>'
-                f'<div data-layout-group="{h(group)}">'
-                f'{server_rows}'
-                '</div>'
-                '</div>'
-                '</div>'
-                '</details>'
-            )
-
-        if not output:
-
-            output.append(
-                '<p class="rosap-evidence-empty">'
-                'Zatím nejsou evidovány žádné položky.'
-                '</p>'
-            )
-
-        return (
-            '<div data-layout-group="rosap.evidence.items">'
-            + "".join(output)
-            + '</div>'
-        )
+            vals = {"name": item["name"], "type": TYPE_LABELS.get(item["item_type"], "Ostatní"), "mode": MODE_LABELS.get(item["mode"], "Neznámý"), "state": STATE_LABELS.get(item["state"], "Neznámý")}
+            output += [f'<tr data-layout-item="{h(item["id"])}">']
+            output += [f'<td>{h(vals[k])}</td>' for k in cols]
+            output += [f'<td>{h(environments.get(item["environment"], item["environment"]))}</td><td>{h(", ".join(x["name"] for x in item["servers"]) or "Bez přiřazení")}</td>']
+            output += ['<td><details><summary>Akce</summary><details><summary>Podrobnosti</summary><dl>']
+            for k,v in [("Technický klíč", item["technical_key"]),("Nadřazený projekt", item.get("parent_name") or "—"),("Vytvořeno",item["created_at"]),("Změněno",item["updated_at"])]:
+                output += [f'<dt>{h(k)}</dt><dd>{h(v)}</dd>']
+            output += ['</dl><p>Evidence není důkazem instalace.</p></details></details></td></tr>']
+        if not items: output += [f'<tr><td colspan="{len(cols)+3}">Zatím žádné evidované App / Projekty.</td></tr>']
+        output += ['</tbody></table></div>']
+        return ''.join(output)
 
     def render(
         self,

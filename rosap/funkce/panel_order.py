@@ -1,5 +1,5 @@
 """Stable layout identifiers for non-YAML panels."""
-OVERVIEW=[('identity','Identita místního serveru'),('local_details','Údaje místního serveru'),('summary','Místní server'),('resources','Vytížení a disky místního HA'),('backups','Zálohy Home Assistantu'),('startup','Kontrola prostředí a první spuštění')]
+OVERVIEW=[('summary','Informace o serveru'),('resources','Úložiště a disky'),('statistics','Vytížení a statistiky'),('backups','Zálohy'),('startup','Historie a diagnostika místního serveru'),('more','Další funkce')]
 MAIL=[('web','Spojení s ROSAP Web'),('readiness','Kontrola připravenosti místního HA'),('import','Import poštovních účtů'),('local','Místní poštovní účty – export')]
 APP_TABS=[('apps','Aplikace'),('mail','Poštovní účty')]
 APP_PANELS=[('identity','Identita místního serveru'),('cards','Aplikace a projekty'),('private','Soukromá úložiště aplikací a integrací')]

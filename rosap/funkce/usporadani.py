@@ -575,11 +575,11 @@ class LayoutCatalog:
             "Hlavní navigace",
             [
                 (entry["id"], entry["title"])
-                for entry in menu["items"]
+                for entry in self.renderer.main_navigation_items()
             ],
         )
 
-        for entry in menu["items"]:
+        for entry in []:
 
             ident = entry["id"]
             children = entry["children"]
@@ -604,13 +604,13 @@ class LayoutCatalog:
 
         from panel_order import OVERVIEW, MAIL, APP_TABS
         cfg = self.manager.read(view)["data"]
-        add("rosap.view."+view+".cards", "Bannery – "+("Nastavení ROSAP HA" if view=="nastaveni" else cfg["title"]), [(c["id"],c["title"]) for c in cfg["cards"] if c.get("visible",True) and c["type"]!="local_details"])
+        add("rosap.view."+view+".cards", "Bannery – "+("Nastavení ROSAP HA" if view=="nastaveni" else cfg["title"]), [(c["id"],c["title"]) for c in cfg["cards"] if c.get("visible",True) and c["type"]!="local_details" and not (view=="nastaveni" and c["type"]=="settings_sync")])
         if view == "prehled":
             add("rosap.overview.panels", "Přehled – rolovátka", OVERVIEW)
         if view == "aplikace":
             add("rosap.application.tabs", "Podzáložky – Aplikace a projekty", APP_TABS)
             add("rosap.mail.panels", "Poštovní účty – rolovátka", MAIL)
-            add("rosap.application.panels", "Aplikace – rolovátka", [("cards","Aplikace a projekty"),("private","Soukromá úložiště aplikací a integrací")])
+            add("rosap.application.panels", "Aplikace – rolovátka", [("cards","Místní App / Projekty"),("private","Distribuční zdroje"),("packages","Dostupné a stažené balíčky")])
 
 
         if view in ("aplikace", "projekty"):

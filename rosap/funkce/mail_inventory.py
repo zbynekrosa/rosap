@@ -157,7 +157,7 @@ def identity_panel(view):
 
 def tabs(applications, layout=None, device="desktop"):
     from panel_order import render_order
-    buttons={'apps':'<button type="button" data-mi-tab="apps" aria-pressed="true">Aplikace</button>', 'mail':'<button type="button" data-mi-tab="mail" aria-pressed="false">Poštovní účty</button>'}
+    buttons={'apps':'<button type="button" data-mi-tab="apps" aria-pressed="true">App / Projekty</button>', 'mail':'<button type="button" data-mi-tab="mail" aria-pressed="false">Poštovní účty</button>'}
     return '<div class="ri-tabs" aria-label="Aplikace a projekty">'+render_order(layout,'rosap.application.tabs',buttons,device)+'</div><section data-mi-panel="apps">'+applications+'</section><section data-mi-panel="mail" hidden>'+render(layout,device)+'</section>'
 
 

@@ -1,3 +1,13 @@
+## 0.1.32 – ruční modulární distribuce a sjednocení vzhledu
+
+- Přepracovaný kandidát: tři hlavní záložky (Přehled, App / Projekty, Distribuce), místní přehled rozdělen do panelů, společná evidence App / Projektů. Metadata balíčků, zachování samostatných verzí a potvrzovaná aktualizace pouze podporovaného instalačního pilotu Guest; jiné formáty pouze ke stažení. Úplná konfigurace všech panelů a univerzální instalace nejsou dokončeny.
+
+- Nový klient volitelných modulů `distribution` a `development_upload`: seznam autorizovaných souborů, stažení s kontrolou integrity, nahrání zdrojového archivu/checkpointu s potvrzením serveru.
+- Privátní místní úložiště po připojeních, záloha změněného souboru, stažení místních archivů z UI; žádná změna oprávnění mapování HA. Vývojový zdroj lze číst ze stávajícího místního vývojového adresáře.
+- Export zdrojů běžící aplikace a zdrojového checkpointu, ruční profil YAML/JSON, historie 200 výsledků. Nepřenáší provozní databáze; bezpečnostní kontrola správce zůstává povinná.
+- Tyrkysová navigace, kompaktní panely s +/−, barvy tabulek pro světlý a tmavý režim; známé neimplementované serverové sekce sbaleny pod Další funkce. Existující menu, YAML editor a autorizace zachovány.
+- Žádné automatické přenosy, instalace, plánovač ani restart Core. Ověření na živém HA a vzdáleném API následuje.
+
 ## 0.1.31 – modulární API
 - Import připojovacího JSON/YAML ROSAP Web, ruční URL, klíč a identita lokality. GET manifest, ověření identity, monitoring. Starší TEST zachován. Bez synchronizace dat.
 

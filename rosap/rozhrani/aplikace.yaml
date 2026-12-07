@@ -1,6 +1,6 @@
 schema_version: 1
 id: aplikace
-title: Aplikace a projekty
+title: App / Projekty
 icon: mdi:application
 layout:
   columns: 1

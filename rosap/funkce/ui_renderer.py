@@ -130,10 +130,11 @@ class UIRenderer:
                     ("Vývojové prostředí", ""), ("Repozitáře", ""),
                     ("Propojení a synchronizace", ""),
                     ("Zabezpečení a oprávnění", ""), ("Zálohování", "")]
-        return "".join(
-            f'<details><summary>{text(title)}</summary>'
-            + (f'<div class="rosap-grid" style="--columns:2;--spacing:12px">{body}</div>' if body else '<p>Zatím neimplementováno.</p>')
-            + '</details>' for title, body in sections)
+        active = ''.join(f'<details class="rosap-local-banner"><summary>{text(title)}</summary><div class="rosap-grid" style="--columns:2;--spacing:12px">{body}</div></details>' for title, body in sections if body)
+        inactive = [(title,body) for title,body in sections if not body]
+        if inactive:
+            active += '<details class="rosap-local-banner"><summary>Další funkce (' + str(len(inactive)) + ')</summary>' + ''.join(f'<details><summary>{text(title)}</summary><p>Zatím neimplementováno.</p></details>' for title,body in inactive) + '</details>'
+        return active
 
     def render_view(
         self, view, runtime=None,
@@ -153,7 +154,7 @@ class UIRenderer:
 
         cards = "".join(
             self.render_configured_card(card, data, runtime, device, perspective)
-            for card in self.ordered("rosap.view."+view+".cards", [c for c in data["cards"] if c.get("visible",True) and c["type"]!="local_details"], device)
+            for card in self.ordered("rosap.view."+view+".cards", [c for c in data["cards"] if c.get("visible",True) and c["type"]!="local_details" and not (view=="nastaveni" and c["type"]=="settings_sync")], device)
         )
 
         if not cards:
@@ -371,98 +372,36 @@ class UIRenderer:
             + '</svg>'
         )
 
+    def main_navigation_items(self):
+        return [
+            {"id":"prehled", "title":"Přehled", "icon":"dashboard", "children":[]},
+            {"id":"aplikace", "title":"App / Projekty", "icon":"layers", "children":["projekty","nastaveni","spravci","diagnostika","samostatna_aplikace","zabezpeceni","vyvojove_prostredi","zalohovani","repozitare","domeny_a_webove_adresy"]},
+            {"id":"synchronizace", "title":"Distribuce", "icon":"server", "children":["lokality_a_servery"]},
+        ]
+
     def render_navigation(
         self, active, device="desktop"
     ):
 
         menu = self.menu_config()
 
-        entries = self.ordered(
-            "rosap.main_navigation",
-            menu["items"],
-            device,
-        )
         layout = menu["layout"]
-
         items = []
         subnav = []
         subnav_group = ''
-
-        for entry in entries:
-
-            ident = entry["id"]
-            children = entry["children"]
-
-            selected = (
-                ident == active or active in children
-            )
-
-            css = (
-                "rosap-tab active"
-                if selected
-                else "rosap-tab"
-            )
-
-            current = (
-                ' aria-current="page"'
-                if selected else ""
-            )
-
-            icon = self.navigation_icon(
-                entry["icon"]
-            )
-
-            items.append(
-                f'<a class="{css}" '
-                f'data-layout-item="{ident}" '
-                f'href="?view={ident}&amp;device={device}"'
-                f'{current}>'
-                f'{icon}'
-                f'<span>{text("Nastavení ROSAP HA" if ident == "nastaveni" else self.manager.read(ident)["data"].get("navigation_title", entry["title"]))}</span>'
-                '</a>'
-            )
-
-            if (
-                selected
-                and children
-                and ident != "aplikace" and active != "nastaveni"
-            ):
-
-                subnav_group = 'rosap.navigation.' + ident
-                ordered_children = [ident] + children
-
-                if self.layout is not None:
-                    ordered_children = self.layout.resolve(
-                        "rosap.navigation." + ident,
-                        ordered_children,
-                        device,
-                    )
-
-                for child in ordered_children:
-
-                    config = self.manager.read(child)
-
-                    title = text({"synchronizace":"Synchronizace", "diagnostika":"Diagnostika ROSAP HA"}.get(child, config["data"]["title"]))
-
-                    cls = (
-                        "rosap-subtab active"
-                        if child == active
-                        else "rosap-subtab"
-                    )
-
-                    subnav.append(
-                        f'<a class="{cls}" '
-                        f'data-layout-item="{child}" '
-                        f'href="?view={child}&amp;device={device}">'
-                        f'{title}</a>'
-                    )
+        for entry in self.ordered("rosap.main_navigation", self.main_navigation_items(), device):
+            ident,title,icon=entry['id'],entry['title'],entry['icon']
+            selected = active == ident or active in entry['children']
+            css = "rosap-tab active" if selected else "rosap-tab"
+            current = ' aria-current="page"' if selected else ''
+            items.append(f'<a class="{css}" data-layout-item="{ident}" href="?view={ident}&amp;device={device}"{current}>{self.navigation_icon(icon)}<span>{text(title)}</span></a>')
 
         border = (
             "1px" if layout["border"] else "0"
         )
 
-        desktop = layout["desktop"]["columns"]
-        mobile = layout["mobile"]["columns"]
+        desktop = 3
+        mobile = 3
         gap = layout["gap"]
 
         return (

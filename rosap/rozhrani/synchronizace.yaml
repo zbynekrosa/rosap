@@ -1,6 +1,6 @@
 schema_version: 1
 id: synchronizace
-title: Synchronizace
+title: Distribuce
 icon: mdi:sync
 layout:
   columns: 2

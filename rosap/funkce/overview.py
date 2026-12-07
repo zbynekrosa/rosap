@@ -71,6 +71,9 @@ def server_summary(local, version):
 
 def panels():
     html=render()
-    start=html.index('<details')
     split=html.index('<details class="rosap-local-banner" data-ov-backups>')
-    return {'resources':html[start:split], 'backups':html[split:html.rindex('</section>')]}
+    return {
+        'resources':'<details class="rosap-local-banner" data-ov-panel="disk"><summary>Úložiště a disky</summary><p>Systémové úložiště dle Supervisoru; nejde o inventuru všech fyzických disků.</p><button type="button" data-ov="disk">Obnovit údaje</button><div data-ov-disk role="status">Rozbalte pro načtení údajů.</div></details>',
+        'statistics':'<details class="rosap-local-banner" data-ov-panel="statistics"><summary>Vytížení a statistiky</summary><p>CPU a RAM jednotlivých kontejnerů Core a Supervisoru, nikoli celý hostitel.</p><button type="button" data-ov="statistics">Obnovit údaje</button><div data-ov-statistics role="status">Rozbalte pro načtení údajů.</div></details>',
+        'backups':html[split:html.rindex('</section>')]
+    }

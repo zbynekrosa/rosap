@@ -1,3 +1,9 @@
+## Optional file transfer (0.1.32)
+
+The revised release retains transfer receipts and provenance metadata in private local storage (up to 10,000 records, latest 200 displayed). No automatic publication. Only the existing restricted, explicitly confirmed Guest update pilot may initiate an installation operation; other packages remain download-only.
+
+Transfers are initiated explicitly by a local HA Ingress administrator to a user-configured HTTPS endpoint. Existing location credentials remain local; no new API keys or required remote service. Uploaded files may contain personal data or secrets: review and authorize each file before sending. The client rejects known sensitive paths, file types and nested archives but cannot guarantee that source code is free of sensitive data. Runtime source exports exclude local operational state and include generic metadata. Downloads and previous revisions remain in private app storage, segregated by configured connection. A local history records the last 200 results (file name, digest, size, duration and outcome). No automatic publication, transmission, installation or Core restart. Local configuration and history are not included in public source packages.
+
 ## 0.1.23 – SMTP příjemci
 
 Šifrovaný export v3 zahrnuje adresu a název SMTP příjemců; import v2 je nadále čitelný, ale bez příjemců. Nový export je nutný pro jejich doplnění. Existující účty se nepřepisují; chybějící příjemci se doplňují standardním HA subentry flow. Existující příjemci se nemění. Entity vytváří HA; názvy entity_id a automatizace se nepřenášejí. Provozní ověření subentry API dosud neprovedeno.

@@ -1,3 +1,17 @@
+## 0.1.32 – volitelné přenosy souborů
+
+**Aktuální navigace:** Přehled, App / Projekty, Distribuce. Nabídka a stažené balíčky jsou v App / Projekty; připojení a vývojové přenosy v Distribuci. Balíčky se ukládají odděleně podle cíle a hashe. Deklarace operace není oprávnění k libovolné instalaci; pouze stávající ověřený pilot aktualizace Guest je dostupný po kontrolách a výslovném potvrzení. Ostatní balíčky lze stáhnout. Historie uchovává až 10 000 záznamů, rozhraní zobrazuje posledních 200; po dosažení limitu se nové přenosy zastaví.
+
+Nastavení ROSAP HA → Synchronizace → Distribuce a přenos souborů (místní správce HA Ingress). Připojte kompatibilní modulární HTTPS API vlastní URL a klíčem. Načtěte povolené soubory a projekty. Povolení čtení a zápisu spravuje vzdálený server nezávisle. Bez připojení zůstává ostatní aplikace funkční.
+
+- Ruční stažení dokumentů nebo schválených balíčků do `/data/rosap-transfers/<ID připojení>/downloads/` s volitelným relativním podadresářem, kontrolou velikosti a SHA-256 a zálohou původního obsahu. Nejde o instalaci ani zápis do konfigurace HA.
+- Ruční nahrání vybraného ZIP, TAR nebo TAR.GZ z privátního úložiště připojení či místního vývojového adresáře odvozeného z nakonfigurovaného prefixu. Vyžaduje kontrolu obsahu správcem a potvrzení, že neobsahuje citlivé údaje. Serverové oprávnění k projektu musí být aktivní.
+- Export běžícího zdrojového stromu nebo zdrojového checkpointu do privátního úložiště; checkpoint není záloha provozního stavu. Základní metadata jsou přibalena bez místních údajů. Místní soubory lze stáhnout v rozhraní.
+- Jedno uložené ruční nastavení cest a metadat na připojení, ručně nebo YAML/JSON. Historie posledních 200 operací, včetně času, výsledku a kontrolního součtu. Žádné automatické přenosy, plánovač, instalace nebo restart HA Core.
+- Maximální přenos 32 MiB (server může nastavit nižší limit); archivy se nespouštějí ani nerozbalují. Vnořené archivy a známé citlivé typy souborů jsou odmítnuty. Kontrola není zárukou anonymizace. Soubory a revize se nemažou automaticky.
+
+Grafika sjednocena do kompaktního stylu s tyrkysovou aktivní navigací, světlým/tmavým režimem a sbalenými panely. Jednoznačně neimplementované sekce serveru jsou pod Další funkce. Provozní ověření po aktualizaci je nutné.
+
 ## 0.1.31 – modulární API
 - Volitelné připojení k administrátorem zvolenému HTTPS API, ručně nebo prostřednictvím JSON/YAML. GET manifest, ověření identity a monitoring. Žádné automatické přenosy dokumentace či kontaktů. Starší TEST zachován.
 

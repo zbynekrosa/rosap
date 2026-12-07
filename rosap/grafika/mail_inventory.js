@@ -72,5 +72,60 @@ function remoteBind(){
 }
 let summaryBusy=false;async function refreshRemote(){if(summaryBusy||!document.querySelector('[data-ra-summary]'))return;summaryBusy=true;try{const root=document.getElementById('remote-api');if(root?.refreshRemote)await root.refreshRemote();else {const view=new URL(location.href).searchParams.get('view')||'prehled';remoteSummary((await api('remote-api',view,'summary')).summary);}}catch(e){const el=document.querySelector('[data-ra-summary]');if(el){el.textContent='API – stav nedostupný';el.style.color='#aaa';}}finally{summaryBusy=false;}}
 document.addEventListener('rosap:page-changed',()=>{remoteBind();refreshRemote();});remoteBind();refreshRemote();setInterval(refreshRemote,15000);
+// Optional file transfers: use the same admin-only request and page token as API monitoring.
+function transferBind(){
+ const root=document.getElementById('file-transfers');if(!root||root.dataset.bound)return;root.dataset.bound='1';
+ const q=k=>root.querySelector('[data-ft="'+k+'"]');const view=root.dataset.view,packages=root.dataset.mode==='packages';
+ const call=(action,extra={})=>api('remote-api',view,'files_'+action,extra);let busy=false, connections=[], projects=[], files=[], knownHistory=null;
+ let historyPinned=false;try{historyPinned=localStorage.getItem('rosap-ha:transfer-history-pin')==='1';}catch(_){}
+ const status=(s,error=false)=>{q('status').textContent=s;q('status').dataset.error=String(error);};
+ const current=()=>connections.find(c=>c.id===q('connection').value);
+ const form=()=>({source:q('source').value.trim(),target:q('target').value.trim(),project:q('project').value,version:q('version').value.trim(),kind:q('kind').value});
+ const options=(values,selected)=>{q('project').replaceChildren(new Option('Vyberte projekt',''));for(const p of [...new Set(values)].filter(Boolean))q('project').add(new Option(p,p));q('project').value=selected||'';};
+ const fill=p=>{for(const k of ['source','target','version'])q(k).value=p[k]||'';q('kind').value=p.kind||'source';options(projects.concat(p.project||[]),p.project);q('confirm').checked=false;};
+ function history(rows){knownHistory=rows;q('history').replaceChildren();for(const e of [...rows].reverse()){const tr=q('history').insertRow();for(const v of [new Date(e.time).toLocaleString(),e.connection,({files_upload:'Nahrání',files_download:'Stažení',files_export:'Export',files_install_stage:'Příprava aktualizace',files_install_update:'Požadavek na aktualizaci'})[e.action]||e.action,e.file||'—',e.size?e.size+' B':'—',e.seconds,e.ok?(e.operation_result||(e.duplicate?'Shodný soubor':'OK')):(e.error||'Chyba')])tr.insertCell().textContent=v;}if(!rows.length)q('history').insertRow().insertCell().textContent='Dosud žádné přenosy.';placeHistory();}
+ function placeHistory(){if(packages)return;const panel=root.querySelector('[data-ft-history]'),pin=q('history-pin'),more=q('more');const empty=knownHistory!==null&&knownHistory.length===0;pin.hidden=!empty;pin.textContent=historyPinned?'Odepnout':'Připnout';const target=empty&&!historyPinned?more:q('history-slot');if(panel.parentElement!==target){panel.open=false;target.append(panel);}more.hidden=target!==more;}
+ q('history-pin').onclick=()=>{if(knownHistory===null||knownHistory.length)return;historyPinned=!historyPinned;try{localStorage.setItem('rosap-ha:transfer-history-pin',historyPinned?'1':'0');}catch(_){}placeHistory();};
+ function packageDetails(meta,extra={}){const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Podrobnosti';d.append(sum);const t=document.createElement('table');const ops={install:'Nová instalace',update:'Aktualizace',reinstall:'Přeinstalace',rollback:'Návrat verze'};const values=[['App / Projekt',meta.project_name||meta.project],['Verze',meta.version],['Revize',meta.revision],['Kanál',meta.channel],['Původní název',meta.original_name],['Zdrojová lokalita vývoje',meta.origin_location],['Distribuční zdroj',extra.source_connection||current()?.name],['Lokalita distribuce',extra.source_location||current()?.location],['Cílová lokalita',extra.target_location],['Přístup',meta.access==='private'?'Privátní':meta.access],['Platformy',meta.platforms?.join(', ')],['Povolené operace',meta.supported_operations?.map(x=>ops[x]).filter(Boolean).join(', ')],['Požadovaná výchozí verze',meta.required_base_version],['Vytvořeno',meta.created_utc],['Schváleno',meta.approved_utc],['Metadata změněna',meta.metadata_updated_utc],['Název souboru',extra.filename||meta.filename],['Velikost (B)',extra.size??meta.size],['SHA-256',extra.sha256||meta.sha256],['Staženo',extra.downloaded_at],['Místní cesta',extra.relative],['URL zdroje',extra.source_url]];for(const [label,value] of values){const row=t.insertRow();row.insertCell().textContent=label;row.insertCell().textContent=value??'Neznámé';if(value==='')row.cells[1].textContent='Neznámé';}d.append(t);return d;}
+ function renderFiles(){q('files').replaceChildren();const visible=files.filter(x=>packages?x.kind==='package':x.kind==='documentation');for(const f of visible){const tr=q('files').insertRow();for(const v of [f.project_name||f.filename,f.kind==='documentation'?'Dokumentace':'Balíček',f.version,f.origin_location||'Neznámý',f.size+' B'])tr.insertCell().textContent=v;const d=document.createElement('details'),sum=document.createElement('summary'),b=document.createElement('button');sum.textContent='Akce';b.type='button';b.textContent='Stáhnout';b.onclick=()=>run('download',f);d.append(sum,b,packageDetails(f));tr.insertCell().append(d);}if(!visible.length)q('files').insertRow().insertCell().textContent='Žádné povolené soubory nebo dosud nenačteno.';}
+ function renderLocal(rows){
+ q('local').replaceChildren();const visible=rows.filter(f=>packages?(f.package?.kind==='package'||f.category==='downloads'&&/\.(zip|tar\.gz)$/.test(f.filename)):f.package?.kind!=='package');
+ for(const f of visible){const tr=q('local').insertRow(),meta=f.package||{};
+  const values=packages?[meta.project_name||meta.project||f.filename,meta.version||'Neznámá',meta.origin_location||'Neznámý',f.source_connection||'Neznámý',f.size+' B',f.integrity==='size_mismatch'?'Poškozeno – nesouhlasí velikost':f.sha256?'Staženo (ověřeno při přenosu)':'Uloženo – původ neověřen']:[f.relative,f.category,f.size+' B'];
+  for(const v of values)tr.insertCell().textContent=v;
+  const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Akce';d.append(sum);tr.insertCell().append(d);
+  function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;d.append(b);return b;}
+  button('Stáhnout',async()=>{if(busy)return;const c=current();if(!c)return;disable(true);try{const r=await fetch('api/remote-api',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-ROSAP-Page':document.querySelector('meta[name="rosap-page-token"]').content},body:JSON.stringify({view,action:'files_local_read',id:c.id,relative:f.relative})});if(!r.ok||!r.headers.get('Content-Type')?.startsWith('application/octet-stream'))throw Error('Místní stažení selhalo.');const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=f.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('Místní soubor připraven ke stažení.');}catch(e){status(e.message,true);}finally{disable(false);}});
+  d.append(packageDetails(meta,f));
+  if(packages&&f.package?.kind==='package')button('Ověřit instalační možnosti',async()=>{
+   if(busy)return;const c=current();if(!c)return;disable(true);try{const plan=await call('install_plan',{id:c.id,relative:f.relative});status(plan.reason+(plan.installed_version?' · instalováno '+plan.installed_version:''));
+    for(const old of d.querySelectorAll('[data-install-next]'))old.remove();
+    if(plan.operation==='update'){const next=button(plan.staged?'Aktualizovat s HA zálohou':'Připravit aktualizaci',async()=>{if(busy||current()?.id!==c.id||!confirm(plan.staged?'Spustit ověřenou aktualizaci s HA zálohou?':'Připravit ověřené zdroje aktualizace?'))return;disable(true);try{const r=await call(plan.staged?'install_update':'install_stage',{id:c.id,relative:f.relative,confirmed:true});status(r.message);next.remove();await refreshHistory();}catch(e){status(e.message,true);}finally{disable(false);}});next.dataset.installNext='1';}
+   }catch(e){status(e.message,true);}finally{disable(false);}
+  });
+ }
+ if(!visible.length)q('local').insertRow().insertCell().textContent='Žádné odpovídající místní soubory.';
+ }
+ function changed(){projects=[];files=[];renderFiles();renderLocal([]);fill(current()?.profile||{});status(current()?.enabled===false?'Připojení je vypnuté; místní soubory zůstávají dostupné.':'Načtěte nabídku z vybraného API.');}
+ function disable(on){busy=on;for(const e of root.querySelectorAll('button,input,select,textarea'))e.disabled=on;}
+ async function refreshHistory(){const r=await call('status');history(r.history);return r;}
+ async function run(a,file){if(busy)return;if(a==='refresh'){await refreshConnections();return;}if(a==='code'){q('code').value=JSON.stringify(form(),null,2);return;}const c=current();if(!c){status('Nejprve připojte modulární API.',true);return;}
+ const data={id:c.id,...form()};if(a==='upload'){if(!q('confirm').checked){status('Potvrďte kontrolu citlivých údajů.',true);return;}if(!confirm('Nahrát vybraný archiv do vzdáleného API?'))return;data.confirmed=true;}
+ if(a==='download'){if(!confirm('Stáhnout soubor do privátního úložiště aplikace?'))return;Object.assign(data,{file_id:file.id,sha256:file.sha256});}
+ if(a==='export'){data.project='rosap_ha';}
+ if(a==='import'){data.code=q('code').value;a='profile';}
+ disable(true);status('Probíhá…');try{const r=await call(a,data);
+ if(a==='list'){projects=r.projects;files=r.files.slice().sort((a,b)=>String(b.version).localeCompare(String(a.version),undefined,{numeric:true}));options(projects,projects.includes(data.project)?data.project:'');renderFiles();status('Stahování: '+(r.download_enabled?'povoleno':'zakázáno')+' · Nahrávání: '+(r.upload_enabled?'povoleno':'zakázáno')+' · Soubory: '+files.filter(x=>packages?x.kind==='package':x.kind==='documentation').length);}
+ else if(a==='local'){renderLocal(r.rows);status('Místní soubory: '+r.rows.length);}
+ else if(a==='profile'){c.profile=r.profile;fill(r.profile);status('Nastavení uloženo.');}
+ else if(a==='export'){q('source').value=r.path;q('version').value=r.version;options(projects.concat('rosap_ha'),'rosap_ha');q('confirm').checked=false;status('Archiv vytvořen: '+r.path+' | SHA-256 '+r.sha256);}
+ else{status((r.duplicate?'Shodný soubor – bez nové kopie. ':'Úspěch. ')+(r.path||r.filename)+' | SHA-256 '+r.sha256);if(a==='upload')q('confirm').checked=false;}
+ if(['download','upload','export'].includes(a)){await refreshHistory();renderLocal((await call('local',{id:c.id})).rows);}
+ }catch(e){status(e.message,true);if(['download','upload','export'].includes(a))try{await refreshHistory();}catch(_){} }finally{disable(false);}}
+ for(const b of root.querySelectorAll('[data-ft-act]'))b.onclick=()=>run(b.dataset.ftAct);q('connection').onchange=changed;
+ async function refreshConnections(){if(busy)return;const selected=q('connection').value;disable(true);try{const r=await call('status');connections=r.connections;q('connection').replaceChildren(new Option('Vyberte připojení',''));for(const c of connections)q('connection').add(new Option(c.name+' / '+c.location+(c.enabled===false?' – vypnuto':''),c.id));if(connections.some(c=>c.id===selected))q('connection').value=selected;else if(connections.length===1)q('connection').value=connections[0].id;changed();history(r.history);}catch(e){status(e.message,true);}finally{disable(false);}}
+ refreshConnections();
+}
+document.addEventListener('rosap:page-changed',transferBind);transferBind();
 document.addEventListener('rosap:page-changed',bind);bind();
 })();
